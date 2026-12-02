@@ -1479,7 +1479,7 @@ export default function Attendance() {
                       <StatCard label="Working Days" value={`${emp.summary.working} days`} />
                       <StatCard label="Present" value={`${emp.summary.present} days`} />
                       <StatCard label="Absent" value={`${emp.summary.absent} days`} warn={emp.summary.absent > 0} />
-                      <StatCard label="Half Days" value={`${adjHalf} days`} />
+                      <StatCard label="Half Days" value={adjHalf ? `${adjHalf} half day${adjHalf > 1 ? 's' : ''}` : '0'} />
                       <StatCard label="Total Late In" value={emp.summary.lateIn ? `${emp.summary.lateIn} min` : '0'} warn={emp.summary.lateIn > 0} />
                       <StatCard label="Total Break +" value={emp.summary.breakExcess ? `${emp.summary.breakExcess} min` : '0'} warn={emp.summary.breakExcess > 0} />
                       <StatCard label="Total Early Out" value={emp.summary.earlyOut ? `${emp.summary.earlyOut} min` : '0'} warn={emp.summary.earlyOut > 0} />
@@ -1543,7 +1543,7 @@ export default function Attendance() {
                         <StatCard label="Working Days" value={`${s.working} days`} />
                         <StatCard label="Present" value={`${s.present} days`} />
                         <StatCard label="Absent" value={`${s.absent} days`} warn={s.absent > 0} />
-                        <StatCard label="Half Days" value={`${adjHalf} days`} />
+                        <StatCard label="Half Days" value={adjHalf ? `${adjHalf} half day${adjHalf > 1 ? 's' : ''}` : '0'} />
                         <StatCard label="Total Late In" value={s.lateIn ? `${s.lateIn} min` : '0'} warn={s.lateIn > 0} />
                         <StatCard label="Total Break +" value={s.breakExcess ? `${s.breakExcess} min` : '0'} warn={s.breakExcess > 0} />
                         <StatCard label="Total Early Out" value={s.earlyOut ? `${s.earlyOut} min` : '0'} warn={s.earlyOut > 0} />
