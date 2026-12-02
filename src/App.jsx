@@ -10,6 +10,7 @@ import Attendance from './Attendance';
 import BeverageFOC from './BeverageFOC';
 import StatutorySummary from './StatutorySummary';
 import EInvoiceRecon from './EInvoiceRecon';
+import DebtorSummary from './DebtorSummary';
 const ExcelCompare = lazy(() => import('./ExcelCompare'));
 import { saveBackup, checkWeeklyDownload, downloadBackup, markBackupDone, checkAndRestore, restoreFromBackup, restoreFromFile } from './backup';
 
@@ -134,6 +135,7 @@ const SECTIONS = [
     { id: 'bankrecon', label: 'Bank Recon' },
     { id: 'bevfoc', label: 'Beverage FOC' },
     { id: 'einvoice', label: 'e-Invoice' },
+    { id: 'debtorsummary', label: 'Debtor Summary' },
   ]},
   { id: 'tools', label: 'Tools', tabs: [
     { id: 'xlcompare', label: 'Excel Compare' },
@@ -596,6 +598,7 @@ export default function App() {
         {active === 'bevfoc' && <BeverageFOC />}
         <div style={{display: active === 'statutory' ? 'block' : 'none'}}><StatutorySummary /></div>
         {active === 'einvoice' && <EInvoiceRecon />}
+        {active === 'debtorsummary' && <DebtorSummary />}
         {active === 'xlcompare' && <Suspense fallback={<div style={{padding:40,textAlign:'center',color:'#71717a'}}>Loading...</div>}><ExcelCompare /></Suspense>}
       </main>
 

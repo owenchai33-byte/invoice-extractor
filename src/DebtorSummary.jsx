@@ -1,0 +1,430 @@
+import { useState, useRef } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as XLSX from 'xlsx-js-style';
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+
+const fmt = n => n == null ? '' : n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+async function extractPageText(page) {
+  const content = await page.getTextContent();
+  const items = content.items.filter(i => i.str.trim()).map(i => ({
+    str: i.str.trim(), x: i.transform[4], y: i.transform[5],
+  }));
+  items.sort((a, b) => {
+    const dy = b.y - a.y;
+    return Math.abs(dy) > 3 ? dy : a.x - b.x;
+  });
+  const lines = [];
+  let cur = [];
+  let lastY = null;
+  for (const it of items) {
+    if (lastY !== null && Math.abs(it.y - lastY) > 3) {
+      if (cur.length) lines.push(cur);
+      cur = [];
+    }
+    cur.push(it);
+    lastY = it.y;
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function parsePage(lines) {
+  let debtorName = null, acNo = null, stmtDate = null, pageInfo = null;
+  const entries = [];
+  let balance = null;
+  let inTable = false;
+  let colDR = null, colCR = null, colBAL = null;
+
+  for (const line of lines) {
+    const text = line.map(i => i.str).join(' ');
+
+    if (!debtorName) {
+      const dm = text.match(/^Debtor:\s*(.+)/i);
+      if (dm) { debtorName = dm[1].trim(); continue; }
+    }
+    if (!acNo) {
+      const am = text.match(/A\/C\s*No\.?:\s*(\S+)/i);
+      if (am) { acNo = am[1]; continue; }
+    }
+    if (!stmtDate) {
+      const sm = text.match(/Statement\s*Date:\s*(\d{2}\/\d{2}\/\d{4})/i);
+      if (sm) { stmtDate = sm[1]; continue; }
+    }
+    const pm = text.match(/Page\s*:\s*(\d+)\s*of\s*(\d+)/i);
+    if (pm) { pageInfo = { current: +pm[1], total: +pm[2] }; continue; }
+
+    if (/^\s*DATE\b.*\bREF\b/i.test(text) || /^\s*DATE\b.*\bBALANCE\b/i.test(text)) {
+      inTable = true;
+      for (const it of line) {
+        if (it.str === 'DR') colDR = it.x;
+        else if (it.str === 'CR') colCR = it.x;
+        else if (it.str === 'BALANCE') colBAL = it.x;
+      }
+      continue;
+    }
+
+    const rmMatch = text.match(/RM\s*:\s*(-?[\d,]+\.\d{2})/);
+    if (rmMatch) {
+      balance = parseFloat(rmMatch[1].replace(/,/g, ''));
+      inTable = false;
+      continue;
+    }
+    if (/^RINGGIT\s+MALAYSIA/i.test(text)) continue;
+    if (/^CURRENT\b/i.test(text)) { inTable = false; continue; }
+    if (/^We shall be grateful/i.test(text)) continue;
+
+    if (inTable) {
+      const dateMatch = text.match(/^(\d{2}\/\d{2}\/\d{4})/);
+      if (dateMatch) {
+        const dateStr = dateMatch[1];
+        const typeMatch = text.match(/\b(IN|CN|OR)\b/);
+        if (!typeMatch) continue;
+        const type = typeMatch[0];
+
+        let ref = '';
+        if (type === 'IN') {
+          const rm = text.match(/\b(I-\d[\d-]*)/);
+          if (rm) ref = rm[1];
+        } else if (type === 'CN') {
+          const rm = text.match(/\b(CN-[\d/]+)/);
+          if (rm) ref = rm[1];
+        } else {
+          const rm = text.match(/\b(OR-[\d/]+)/);
+          if (rm) ref = rm[1];
+        }
+
+        let dr = 0, cr = 0;
+        for (const it of line) {
+          const cleaned = it.str.replace(/,/g, '');
+          if (!/^-?\d+\.\d{2}$/.test(cleaned)) continue;
+          const val = Math.abs(parseFloat(cleaned));
+          const dDR = colDR != null ? Math.abs(it.x - colDR) : Infinity;
+          const dCR = colCR != null ? Math.abs(it.x - colCR) : Infinity;
+          const dBAL = colBAL != null ? Math.abs(it.x - colBAL) : Infinity;
+          const minDist = Math.min(dDR, dCR, dBAL);
+          if (minDist === dDR) dr = val;
+          else if (minDist === dCR) cr = val;
+        }
+
+        entries.push({ date: dateStr, type, ref, dr, cr });
+      }
+    }
+  }
+
+  return { debtorName, acNo, stmtDate, pageInfo, entries, balance };
+}
+
+async function parseDebtorPDF(file, onProgress) {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+  const debtors = [];
+  let current = null;
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    if (onProgress) onProgress(i, pdf.numPages);
+    const page = await pdf.getPage(i);
+    const lines = await extractPageText(page);
+    const data = parsePage(lines);
+
+    if (!data.debtorName) continue;
+
+    const isNewDebtor = !current || data.debtorName !== current.name ||
+      (data.pageInfo && data.pageInfo.current === 1);
+
+    if (isNewDebtor) {
+      if (current) debtors.push(current);
+      current = {
+        name: data.debtorName,
+        acNo: data.acNo,
+        stmtDate: data.stmtDate,
+        entries: [...data.entries],
+        balance: data.balance,
+      };
+    } else {
+      current.entries.push(...data.entries);
+      if (data.balance != null) current.balance = data.balance;
+    }
+  }
+  if (current) debtors.push(current);
+
+  for (const d of debtors) {
+    d.outstandingEntries = [];
+    const totalDR = d.entries.filter(e => e.type === 'IN').reduce((s, e) => s + e.dr, 0);
+    const totalCR = d.entries.filter(e => e.type !== 'IN').reduce((s, e) => s + e.cr, 0);
+    const computedBalance = totalDR - totalCR;
+
+    const hasOR = d.entries.some(e => e.type === 'OR');
+    if (!hasOR) {
+      for (const e of d.entries) {
+        if (e.type === 'IN') d.outstandingEntries.push({ date: e.date, ref: e.ref, amount: e.dr });
+        else d.outstandingEntries.push({ date: e.date, ref: e.ref, amount: -e.cr });
+      }
+    } else {
+      const invoices = d.entries.filter(e => e.type === 'IN').map(e => ({ ...e, remaining: e.dr }));
+      const credits = d.entries.filter(e => e.type === 'CN');
+      const payments = d.entries.filter(e => e.type === 'OR');
+
+      let totalPayments = payments.reduce((s, e) => s + e.cr, 0);
+      for (const inv of invoices) {
+        if (totalPayments <= 0) break;
+        const apply = Math.min(totalPayments, inv.remaining);
+        inv.remaining -= apply;
+        totalPayments -= apply;
+      }
+
+      for (const inv of invoices) {
+        if (Math.abs(inv.remaining) > 0.005) {
+          d.outstandingEntries.push({ date: inv.date, ref: inv.ref, amount: inv.remaining });
+        }
+      }
+      for (const cn of credits) {
+        d.outstandingEntries.push({ date: cn.date, ref: cn.ref, amount: -cn.cr });
+      }
+      if (totalPayments > 0.005) {
+        d.outstandingEntries.push({ date: payments[0].date, ref: 'OVERPAYMENT', amount: -totalPayments });
+      }
+    }
+
+    d.total = d.outstandingEntries.reduce((s, e) => s + e.amount, 0);
+  }
+
+  debtors.sort((a, b) => a.name.localeCompare(b.name));
+  return debtors;
+}
+
+function generateExcel(debtors, stmtDate) {
+  const wb = XLSX.utils.book_new();
+  const title = `SUMMARY OF UNPAID SALES INVOICES AS OF ${stmtDate || 'N/A'}`;
+
+  const half = Math.ceil(debtors.length / 2);
+  const left = debtors.slice(0, half);
+  const right = debtors.slice(half);
+
+  const rows = [];
+  rows.push([{ v: title, s: { font: { bold: true, sz: 12 } } }]);
+  rows.push([
+    hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'), null,
+    hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'),
+  ]);
+
+  let li = 0, ri = 0;
+  let lRows = buildDebtorRows(left), rRows = buildDebtorRows(right);
+  const maxLen = Math.max(lRows.length, rRows.length);
+
+  for (let i = 0; i < maxLen; i++) {
+    const lr = lRows[i] || [null, null, null];
+    const rr = rRows[i] || [null, null, null];
+    rows.push([...lr, null, ...rr]);
+  }
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+
+  const debtorNameRowsLeft = findDebtorNameRows(lRows);
+  const debtorNameRowsRight = findDebtorNameRows(rRows);
+  for (const r of debtorNameRowsLeft) {
+    ws['!merges'].push({ s: { r: r + 2, c: 0 }, e: { r: r + 2, c: 2 } });
+  }
+  for (const r of debtorNameRowsRight) {
+    ws['!merges'].push({ s: { r: r + 2, c: 4 }, e: { r: r + 2, c: 6 } });
+  }
+
+  ws['!cols'] = [
+    { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 2 },
+    { wch: 12 }, { wch: 16 }, { wch: 14 },
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, stmtDate ? formatSheetName(stmtDate) : 'Summary');
+  return wb;
+}
+
+function hdr(text) {
+  return { v: text, s: { font: { bold: true, sz: 10 }, border: borderAll(), alignment: { horizontal: 'center' } } };
+}
+
+function borderAll() {
+  const s = { style: 'thin', color: { rgb: '000000' } };
+  return { top: s, bottom: s, left: s, right: s };
+}
+
+function buildDebtorRows(debtorList) {
+  const rows = [];
+  for (let i = 0; i < debtorList.length; i++) {
+    const d = debtorList[i];
+    rows.push([
+      { v: d.name, s: { font: { bold: true, sz: 10 } } }, null, null, '__DEBTOR_NAME__'
+    ]);
+    for (const e of d.outstandingEntries) {
+      const dateParts = e.date.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      let dateVal = e.date;
+      if (dateParts) {
+        dateVal = new Date(+dateParts[3], +dateParts[2] - 1, +dateParts[1]);
+      }
+      rows.push([
+        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', s: { numFmt: 'DD/MM/YYYY', font: { sz: 10 } } },
+        { v: e.ref, s: { font: { sz: 10 } } },
+        { v: e.amount, s: { numFmt: '#,##0.00;-#,##0.00', font: { sz: 10 }, alignment: { horizontal: 'right' } } },
+      ]);
+    }
+    rows.push([
+      null, null,
+      { v: d.total, s: { numFmt: '#,##0.00;-#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
+    ]);
+    if (i < debtorList.length - 1) rows.push([null, null, null]);
+  }
+  return rows;
+}
+
+function findDebtorNameRows(builtRows) {
+  return builtRows.reduce((acc, r, i) => {
+    if (r[3] === '__DEBTOR_NAME__') acc.push(i);
+    return acc;
+  }, []);
+}
+
+function formatSheetName(dateStr) {
+  const m = dateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (!m) return 'Summary';
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  return months[+m[2] - 1] + m[3].slice(2);
+}
+
+export default function DebtorSummary() {
+  const [file, setFile] = useState(null);
+  const [debtors, setDebtors] = useState(null);
+  const [parsing, setParsing] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [error, setError] = useState('');
+  const fileRef = useRef(null);
+
+  const handleFile = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setFile(f);
+    setError('');
+    setDebtors(null);
+    setParsing(true);
+    setProgress('Reading PDF...');
+    try {
+      const result = await parseDebtorPDF(f, (page, total) => {
+        setProgress(`Parsing page ${page} of ${total}...`);
+      });
+      setDebtors(result);
+      setProgress('');
+    } catch (err) {
+      setError(`Failed to parse PDF: ${err.message}`);
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleExport = () => {
+    if (!debtors || debtors.length === 0) return;
+    const stmtDate = debtors[0]?.stmtDate || '';
+    const wb = generateExcel(debtors, stmtDate);
+    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Debtor_Summary_${stmtDate ? stmtDate.replace(/\//g, '-') : 'export'}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleClear = () => {
+    setFile(null);
+    setDebtors(null);
+    setError('');
+    setProgress('');
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const grandTotal = debtors ? debtors.reduce((s, d) => s + d.total, 0) : 0;
+
+  return (
+    <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Debtor Outstanding Summary</h2>
+      <p style={{ fontSize: 13, color: '#71717a', marginBottom: 16 }}>
+        Upload a Debtor Statement PDF to generate an Excel summary of unpaid invoices.
+      </p>
+
+      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+        <label style={{
+          padding: '8px 16px', background: '#3b82f6', color: '#fff', borderRadius: 6,
+          cursor: 'pointer', fontSize: 13, fontWeight: 600,
+        }}>
+          📄 Upload PDF
+          <input ref={fileRef} type="file" accept=".pdf" onChange={handleFile}
+            style={{ display: 'none' }} />
+        </label>
+        {debtors && debtors.length > 0 && (
+          <button onClick={handleExport} style={{
+            padding: '8px 16px', background: '#16a34a', color: '#fff', borderRadius: 6,
+            border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+          }}>📥 Download Excel</button>
+        )}
+        {(file || debtors) && (
+          <button onClick={handleClear} style={{
+            padding: '8px 16px', background: '#ef4444', color: '#fff', borderRadius: 6,
+            border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+          }}>🗑️ Clear</button>
+        )}
+      </div>
+
+      {parsing && <div style={{ padding: 16, background: '#eff6ff', borderRadius: 8, marginBottom: 16, fontSize: 13 }}>{progress}</div>}
+      {error && <div style={{ padding: 16, background: '#fef2f2', borderRadius: 8, marginBottom: 16, fontSize: 13, color: '#dc2626' }}>{error}</div>}
+
+      {debtors && debtors.length > 0 && (
+        <div>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            padding: '12px 16px', background: '#f0fdf4', borderRadius: 8, marginBottom: 16,
+          }}>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>
+              {debtors.length} debtor{debtors.length !== 1 ? 's' : ''} found
+            </span>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>
+              Grand Total: RM {fmt(grandTotal)}
+            </span>
+          </div>
+
+          <div style={{ maxHeight: 500, overflow: 'auto', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead>
+                <tr style={{ background: '#f9fafb', position: 'sticky', top: 0 }}>
+                  <th style={th}>No.</th>
+                  <th style={th}>Debtor Name</th>
+                  <th style={th}>A/C No.</th>
+                  <th style={{ ...th, textAlign: 'center' }}>Items</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Outstanding</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Statement Bal.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {debtors.map((d, i) => (
+                  <tr key={i} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                    <td style={td}>{i + 1}</td>
+                    <td style={td}>{d.name}</td>
+                    <td style={td}>{d.acNo}</td>
+                    <td style={{ ...td, textAlign: 'center' }}>{d.outstandingEntries.length}</td>
+                    <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{fmt(d.total)}</td>
+                    <td style={{ ...td, textAlign: 'right', color: Math.abs(d.total - (d.balance || 0)) > 0.01 ? '#dc2626' : '#16a34a' }}>
+                      {d.balance != null ? fmt(d.balance) : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const th = { padding: '8px 10px', textAlign: 'left', fontSize: 11, fontWeight: 600, color: '#374151', borderBottom: '2px solid #e5e7eb' };
+const td = { padding: '6px 10px', fontSize: 12, color: '#374151' };
