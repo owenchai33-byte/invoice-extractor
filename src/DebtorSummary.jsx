@@ -295,6 +295,7 @@ function formatSheetName(dateStr) {
 export default function DebtorSummary() {
   const [file, setFile] = useState(null);
   const [debtors, setDebtors] = useState(null);
+  const [selected, setSelected] = useState(new Set());
   const [parsing, setParsing] = useState(false);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
@@ -306,6 +307,7 @@ export default function DebtorSummary() {
     setFile(f);
     setError('');
     setDebtors(null);
+    setSelected(new Set());
     setParsing(true);
     setProgress('Reading PDF...');
     try {
@@ -313,6 +315,7 @@ export default function DebtorSummary() {
         setProgress(`Parsing page ${page} of ${total}...`);
       });
       setDebtors(result);
+      setSelected(new Set(result.map((_, i) => i)));
       setProgress('');
     } catch (err) {
       setError(`Failed to parse PDF: ${err.message}`);
@@ -321,10 +324,24 @@ export default function DebtorSummary() {
     }
   };
 
+  const toggleDebtor = (i) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(i) ? next.delete(i) : next.add(i);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (!debtors) return;
+    setSelected(prev => prev.size === debtors.length ? new Set() : new Set(debtors.map((_, i) => i)));
+  };
+
   const handleExport = () => {
-    if (!debtors || debtors.length === 0) return;
+    if (!debtors || selected.size === 0) return;
+    const included = debtors.filter((_, i) => selected.has(i));
     const stmtDate = debtors[0]?.stmtDate || '';
-    const wb = generateExcel(debtors, stmtDate);
+    const wb = generateExcel(included, stmtDate);
     const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
@@ -338,12 +355,13 @@ export default function DebtorSummary() {
   const handleClear = () => {
     setFile(null);
     setDebtors(null);
+    setSelected(new Set());
     setError('');
     setProgress('');
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const grandTotal = debtors ? debtors.reduce((s, d) => s + d.total, 0) : 0;
+  const selectedTotal = debtors ? debtors.filter((_, i) => selected.has(i)).reduce((s, d) => s + d.total, 0) : 0;
 
   return (
     <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto' }}>
@@ -362,10 +380,10 @@ export default function DebtorSummary() {
             style={{ display: 'none' }} />
         </label>
         {debtors && debtors.length > 0 && (
-          <button onClick={handleExport} style={{
-            padding: '8px 16px', background: '#16a34a', color: '#fff', borderRadius: 6,
-            border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-          }}>📥 Download Excel</button>
+          <button onClick={handleExport} disabled={selected.size === 0} style={{
+            padding: '8px 16px', background: selected.size === 0 ? '#9ca3af' : '#16a34a', color: '#fff', borderRadius: 6,
+            border: 'none', cursor: selected.size === 0 ? 'not-allowed' : 'pointer', fontSize: 13, fontWeight: 600,
+          }}>📥 Download Excel ({selected.size})</button>
         )}
         {(file || debtors) && (
           <button onClick={handleClear} style={{
@@ -385,10 +403,10 @@ export default function DebtorSummary() {
             padding: '12px 16px', background: '#f0fdf4', borderRadius: 8, marginBottom: 16,
           }}>
             <span style={{ fontSize: 14, fontWeight: 600 }}>
-              {debtors.length} debtor{debtors.length !== 1 ? 's' : ''} found
+              {selected.size} of {debtors.length} debtor{debtors.length !== 1 ? 's' : ''} selected
             </span>
             <span style={{ fontSize: 14, fontWeight: 700 }}>
-              Grand Total: RM {fmt(grandTotal)}
+              Total: RM {fmt(selectedTotal)}
             </span>
           </div>
 
@@ -396,6 +414,10 @@ export default function DebtorSummary() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
                 <tr style={{ background: '#f9fafb', position: 'sticky', top: 0 }}>
+                  <th style={{ ...th, textAlign: 'center', width: 36 }}>
+                    <input type="checkbox" checked={selected.size === debtors.length} onChange={toggleAll}
+                      style={{ cursor: 'pointer' }} />
+                  </th>
                   <th style={th}>No.</th>
                   <th style={th}>Debtor Name</th>
                   <th style={th}>A/C No.</th>
@@ -406,7 +428,11 @@ export default function DebtorSummary() {
               </thead>
               <tbody>
                 {debtors.map((d, i) => (
-                  <tr key={i} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                  <tr key={i} style={{ borderBottom: '1px solid #f3f4f6', opacity: selected.has(i) ? 1 : 0.4 }}>
+                    <td style={{ ...td, textAlign: 'center' }}>
+                      <input type="checkbox" checked={selected.has(i)} onChange={() => toggleDebtor(i)}
+                        style={{ cursor: 'pointer' }} />
+                    </td>
                     <td style={td}>{i + 1}</td>
                     <td style={td}>{d.name}</td>
                     <td style={td}>{d.acNo}</td>
