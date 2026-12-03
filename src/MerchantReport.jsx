@@ -415,7 +415,18 @@ async function processMyKasihZip(arrayBuffer) {
   pdfs.sort((a, b) => a.date.localeCompare(b.date));
 
   let year = new Date().getFullYear(), month = new Date().getMonth();
-  if (excels.length > 0) {
+  let foundSettle = false;
+  for (const excel of excels) {
+    if (foundSettle) break;
+    const dhIdx = excel.rows.findIndex(r => r[0] === 'NO');
+    if (dhIdx < 0) continue;
+    for (const r of excel.rows.slice(dhIdx + 1)) {
+      if (isNaN(parseInt(r[0]))) continue;
+      const sd = parseMkDate(r[3]);
+      if (sd) { year = sd.year; month = sd.month; foundSettle = true; break; }
+    }
+  }
+  if (!foundSettle && excels.length > 0) {
     const m = excels[0].date.match(/^(\d{4})(\d{2})/);
     if (m) { year = parseInt(m[1]); month = parseInt(m[2]) - 1; }
   }
