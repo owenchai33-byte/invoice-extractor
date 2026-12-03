@@ -137,9 +137,6 @@ const SECTIONS = [
     { id: 'einvoice', label: 'e-Invoice' },
     { id: 'debtorsummary', label: 'Debtor Summary' },
   ]},
-  { id: 'tools', label: 'Tools', tabs: [
-    { id: 'xlcompare', label: 'Excel Compare' },
-  ]},
   { id: 'hr', label: 'Human Resource', tabs: [
     { id: 'attendance', label: 'Attendance' },
     { id: 'payroll', label: 'Payroll' },
@@ -147,6 +144,9 @@ const SECTIONS = [
     { id: 'epayslip', label: 'Employee Payslip' },
     { id: 'contract', label: 'Contracts' },
     { id: 'statutory', label: 'Statutory Summary' },
+  ]},
+  { id: 'tools', label: 'Tools', tabs: [
+    { id: 'xlcompare', label: 'Excel Compare' },
   ]},
 ];
 const TAB_TO_SECTION = {};
