@@ -499,6 +499,7 @@ export default function BankRecon() {
   const [excluded, setExcluded] = useState(() => new Set(saved.current?.excluded || []));
   const [collapsed, setCollapsed] = useState(() => new Set(saved.current?.collapsed || []));
   const [activeTab, setActiveTab] = useState('toKeyed');
+  const [selectedMonth, setSelectedMonth] = useState('all');
   const fileRef = useRef(null);
   const [posData, setPosData] = useState({});
   const [posUploadMsg, setPosUploadMsg] = useState(null);
@@ -541,23 +542,31 @@ export default function BankRecon() {
     setResult(null);
     setExcluded(new Set());
     setCollapsed(new Set());
+    setSelectedMonth('all');
   };
 
-  const handleFile = async (file) => {
-    if (!file) return;
+  const handleFiles = async (files) => {
+    if (!files || files.length === 0) return;
     setError('');
     setResult(null);
     setExcluded(new Set());
     setCollapsed(new Set());
+    setSelectedMonth('all');
     setLoading(true);
     try {
-      const buf = await file.arrayBuffer();
-      const { txns, numPages } = await parsePBBStatement(buf);
-      if (!txns.length) {
-        setError('No transactions found in this PDF. Make sure it is a Public Bank statement.');
+      let allTxns = [];
+      let totalPages = 0;
+      for (const file of files) {
+        const buf = await file.arrayBuffer();
+        const { txns, numPages } = await parsePBBStatement(buf);
+        allTxns = allTxns.concat(txns);
+        totalPages += numPages;
+      }
+      if (!allTxns.length) {
+        setError('No transactions found. Make sure these are Public Bank statements.');
       } else {
-        const classified = classifyBankTxns(txns);
-        setResult({ txns, ...classified, totalTxns: txns.length, totalPages: numPages });
+        const classified = classifyBankTxns(allTxns);
+        setResult({ txns: allTxns, ...classified, totalTxns: allTxns.length, totalPages });
       }
     } catch (err) {
       setError('Could not read PDF: ' + (err.message || 'unknown error'));
@@ -568,8 +577,8 @@ export default function BankRecon() {
   const handleDrop = (e) => {
     e.preventDefault();
     setDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFile(file);
+    const files = e.dataTransfer.files;
+    if (files?.length) handleFiles([...files].filter(f => /\.pdf$/i.test(f.name)));
   };
 
   const toggleExclude = (idx) => {
@@ -590,7 +599,17 @@ export default function BankRecon() {
 
   const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
 
-  const onlineTotal = result ? result.onlineTransfers.reduce((s, t, i) => s + (excluded.has(i) ? 0 : t.credit), 0) : 0;
+  const MON_NAMES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const getMonth = (t) => { const m = t.date?.match(/\d{2}\/(\d{2})/); return m ? m[1] : null; };
+  const months = result ? [...new Set(result.txns.map(getMonth).filter(Boolean))].sort() : [];
+  const filterMonth = (arr) => selectedMonth === 'all' ? arr : arr.filter(t => getMonth(t) === selectedMonth);
+  const fToKeyed = result ? filterMonth(result.toKeyed) : [];
+  const fOnline = result ? filterMonth(result.onlineTransfers) : [];
+  const fDepCash = result ? filterMonth(result.depCash) : [];
+  const onlineTotal = fOnline.reduce((s, t, i) => {
+    const origIdx = result ? result.onlineTransfers.indexOf(t) : -1;
+    return s + (excluded.has(origIdx) ? 0 : t.credit);
+  }, 0);
 
   return (
     <div className="br-root">
@@ -612,7 +631,7 @@ export default function BankRecon() {
             >
               <div className="br-icon">🏦</div>
               <div className="br-label">Click to upload or drag & drop</div>
-              <div className="br-hint">Public Bank statement PDF</div>
+              <div className="br-hint">Public Bank statement PDF (select multiple for multi-month)</div>
             </div>
             <div className="br-privacy">🔒 100% browser-side — your bank data never leaves this device</div>
           </div>
@@ -622,7 +641,8 @@ export default function BankRecon() {
           type="file"
           accept=".pdf"
           style={{ display: 'none' }}
-          onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
+          multiple
+          onChange={(e) => { const f = e.target.files; if (f?.length) handleFiles([...f]); e.target.value = ''; }}
         />
 
         {loading && <div className="br-loading">Reading bank statement...</div>}
@@ -641,23 +661,34 @@ export default function BankRecon() {
               <button className="br-upload-new" onClick={() => fileRef.current?.click()}>Upload new</button>
             </div>
 
+            {months.length > 1 && (
+              <div className="br-tabs" style={{ marginBottom: 0 }}>
+                <button className={`br-tab${selectedMonth==='all'?' active':''}`} onClick={()=>setSelectedMonth('all')}>All Months</button>
+                {months.map(mm => {
+                  const idx = parseInt(mm) - 1;
+                  const label = idx >= 0 && idx < 12 ? MON_NAMES[idx] : mm;
+                  return <button key={mm} className={`br-tab${selectedMonth===mm?' active':''}`} onClick={()=>setSelectedMonth(mm)}>{label}</button>;
+                })}
+              </div>
+            )}
+
             <div className="br-tabs">
-              <button className={`br-tab${activeTab==='toKeyed'?' active':''}`} onClick={()=>setActiveTab('toKeyed')}>To Key<span className="br-tab-count">({result.toKeyed.length})</span></button>
-              <button className={`br-tab${activeTab==='depCash'?' active':''}`} onClick={()=>setActiveTab('depCash')}>Cash Deposits<span className="br-tab-count">({result.depCash.length})</span></button>
-              <button className={`br-tab${activeTab==='online'?' active':''}`} onClick={()=>setActiveTab('online')}>POS DuitNow<span className="br-tab-count">({result.onlineTransfers.length})</span></button>
+              <button className={`br-tab${activeTab==='toKeyed'?' active':''}`} onClick={()=>setActiveTab('toKeyed')}>To Key<span className="br-tab-count">({fToKeyed.length})</span></button>
+              <button className={`br-tab${activeTab==='depCash'?' active':''}`} onClick={()=>setActiveTab('depCash')}>Cash Deposits<span className="br-tab-count">({fDepCash.length})</span></button>
+              <button className={`br-tab${activeTab==='online'?' active':''}`} onClick={()=>setActiveTab('online')}>POS DuitNow<span className="br-tab-count">({fOnline.length})</span></button>
               <button className={`br-tab${activeTab==='posBank'?' active':''}`} onClick={()=>setActiveTab('posBank')}>POS vs Bank</button>
             </div>
 
             {activeTab==='toKeyed' && (
               <div className="br-section">
                 <div className="br-body-inner">
-                  {result.toKeyed.length === 0 ? (
+                  {fToKeyed.length === 0 ? (
                     <div style={{ fontSize: 12, color: '#71717a' }}>No bank charges or loan payments found</div>
                   ) : (() => {
                     const _tkHelp = <div style={{ fontSize: 11, color: '#71717a', marginBottom: 8 }}>Captures DEBIT matching PROCESS FEE, HANDLING CHARGE, AUDIT CONFIRMATION, AUTOMATED LOAN. <span style={{color:'#2563eb'}}>Charges in blue</span>, <span style={{color:'#dc2626'}}>Loan in red</span>.</div>;
-                    const groups = groupByDate(result.toKeyed);
-                    const chargeTotal = result.toKeyed.filter(t => t.type !== 'Loan Payment').reduce((s, t) => s + (t.debit || t.credit || 0), 0);
-                    const loanTotal = result.toKeyed.filter(t => t.type === 'Loan Payment').reduce((s, t) => s + (t.debit || t.credit || 0), 0);
+                    const groups = groupByDate(fToKeyed);
+                    const chargeTotal = fToKeyed.filter(t => t.type !== 'Loan Payment').reduce((s, t) => s + (t.debit || t.credit || 0), 0);
+                    const loanTotal = fToKeyed.filter(t => t.type === 'Loan Payment').reduce((s, t) => s + (t.debit || t.credit || 0), 0);
                     return (<>
                     {_tkHelp}
                     <table className="br-table">
@@ -730,10 +761,10 @@ export default function BankRecon() {
             {activeTab==='depCash' && (
               <div className="br-section">
                 <div className="br-body-inner">
-                  {result.depCash.length === 0 ? (
+                  {fDepCash.length === 0 ? (
                     <div style={{ fontSize: 12, color: '#71717a' }}>No DEP-CASH entries found</div>
                   ) : (() => {
-                    const groups = groupByDate(result.depCash);
+                    const groups = groupByDate(fDepCash);
                     return (<>
                     <div style={{ fontSize: 11, color: '#71717a', marginBottom: 8 }}>Captures every CREDIT matching DEP-CASH.</div>
                     <table className="br-table">
@@ -763,8 +794,8 @@ export default function BankRecon() {
                           );
                         })}
                         <tr className="br-total">
-                          <td colSpan={3}>Total ({result.depCash.length} deposits)</td>
-                          <td className="br-amt">{fmtAmt(result.depCash.reduce((s, t) => s + t.credit, 0))}</td>
+                          <td colSpan={3}>Total ({fDepCash.length} deposits)</td>
+                          <td className="br-amt">{fmtAmt(fDepCash.reduce((s, t) => s + t.credit, 0))}</td>
                           <td></td>
                         </tr>
                       </tbody>
@@ -777,10 +808,10 @@ export default function BankRecon() {
             {activeTab==='online' && (
               <div className="br-section">
                 <div className="br-body-inner">
-                  {result.onlineTransfers.length === 0 ? (
+                  {fOnline.length === 0 ? (
                     <div style={{ fontSize: 12, color: '#71717a' }}>No POS DuitNow transfers found</div>
                   ) : (() => {
-                    const groups = groupByDate(result.onlineTransfers);
+                    const groups = groupByDate(fOnline);
                     return (
                     <>
                       <div style={{ fontSize: 11, color: '#71717a', marginBottom: 8 }}>Extracts every CREDIT matching DUITNOW QR CR, TSFR FUND CR etc. Untick non-retail to exclude from total.</div>
@@ -813,7 +844,7 @@ export default function BankRecon() {
                             );
                           })}
                           <tr className="br-total">
-                            <td colSpan={4}>Total ({result.onlineTransfers.length - excluded.size} of {result.onlineTransfers.length} included)</td>
+                            <td colSpan={4}>Total ({fOnline.filter((_, i) => !excluded.has(result.onlineTransfers.indexOf(fOnline[i]))).length} of {fOnline.length} included)</td>
                             <td className="br-amt">{fmtAmt(onlineTotal)}</td>
                             <td></td>
                           </tr>
