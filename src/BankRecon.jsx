@@ -562,6 +562,11 @@ export default function BankRecon() {
         allTxns = allTxns.concat(txns);
         totalPages += numPages;
       }
+      allTxns.sort((a, b) => {
+        const [da, ma] = (a.date || '').split('/').map(Number);
+        const [db, mb] = (b.date || '').split('/').map(Number);
+        return (ma - mb) || (da - db);
+      });
       if (!allTxns.length) {
         setError('No transactions found. Make sure these are Public Bank statements.');
       } else {
@@ -650,13 +655,9 @@ export default function BankRecon() {
 
         {result && (
           <>
-            <div className="br-summary">
-              <div className="br-summary-left">
-                <div className="br-summary-title">Statement parsed</div>
-                <div className="br-summary-info">{result.totalTxns} transactions across {result.totalPages} pages</div>
-                <div className="br-summary-info">
-                  Found: {result.toKeyed.length} to key · {result.onlineTransfers.length} POS DuitNow · {result.depCash.length} cash deposits
-                </div>
+            <div className="br-summary" style={{ padding: '10px 16px' }}>
+              <div style={{ fontSize: 12, color: '#15803d' }}>
+                <strong style={{ color: '#166534' }}>Statement parsed</strong> — {result.totalTxns} txns across {result.totalPages} pages · Found: {result.toKeyed.length} to key · {result.onlineTransfers.length} POS DuitNow · {result.depCash.length} cash deposits
               </div>
               <button className="br-upload-new" onClick={() => fileRef.current?.click()}>Upload new</button>
             </div>
