@@ -202,7 +202,7 @@ function savePOSDailiesBR(type, outlet, dailies) {
   let data = {};
   try { const s = localStorage.getItem('br_pos_daily'); if (s) data = JSON.parse(s); } catch {}
   if (!data[type]) data[type] = {};
-  data[type][outlet] = dailies;
+  data[type][outlet] = { ...data[type][outlet], ...dailies };
   localStorage.setItem('br_pos_daily', JSON.stringify(data));
 }
 
