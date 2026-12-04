@@ -482,6 +482,11 @@ function loadSaved() {
     if (s) {
       const d = JSON.parse(s);
       if (d && d.v === BR_VER && d.txns) {
+        d.txns.sort((a, b) => {
+          const [da, ma] = (a.date || '').split('/').map(Number);
+          const [db, mb] = (b.date || '').split('/').map(Number);
+          return (ma - mb) || (da - db);
+        });
         const classified = classifyBankTxns(d.txns);
         return { ...d, result: { txns: d.txns, ...classified, totalTxns: d.txns.length, totalPages: d.totalPages || 0 } };
       }
