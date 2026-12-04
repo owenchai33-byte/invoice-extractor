@@ -866,7 +866,9 @@ export default function BankRecon() {
               <div className="br-section">
                 <div className="br-body-inner">
                   {(() => {
-                    const bankMatch = matchBankCredits(result.txns);
+                    const fTxns = selectedMonth === 'all' ? result.txns : result.txns.filter(t => getMonth(t) === selectedMonth);
+                    const bankMatch = matchBankCredits(fTxns);
+                    const monthFilter = (dailies) => selectedMonth === 'all' ? dailies : Object.fromEntries(Object.entries(dailies).filter(([d]) => { const m = d.match(/\d{2}\/(\d{2})/); return m && m[1] === selectedMonth; }));
                     const types = [
                       { key: 'spay', label: 'Sarawak Pay (SPAY)', keyword: 'SILICONNET' },
                       { key: 'cardpay', label: 'Cardpay (GHL)', keyword: 'GHL + outlet ID' },
@@ -908,7 +910,7 @@ export default function BankRecon() {
                       {types.map(({ key, label, keyword }) => {
                         const outlets = posData[key] ? Object.keys(posData[key]) : [];
                         const selected = posOutletFilter[key] || (outlets.length > 1 && outlets.includes('HQ') ? new Set(['HQ']) : null);
-                        const posDailies = sumPOSOutlets(posData[key], selected);
+                        const posDailies = monthFilter(sumPOSOutlets(posData[key], selected));
                         const bankDailies = bankMatch[key];
                         const batchLookup = findBatchMatches(posDailies, bankDailies);
                         const allDates = [...new Set([...Object.keys(posDailies), ...Object.keys(bankDailies)])].sort((a, b) => {
