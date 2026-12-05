@@ -76,7 +76,18 @@ function parseSummary(lines) {
   let inSummary = false;
   const totals = {};
   const details = {};
+  let invoiceDate = null;
   for (const line of lines) {
+    if (!invoiceDate) {
+      const dm = line.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (dm) {
+        const day = parseInt(dm[1]);
+        const mon = parseInt(dm[2]);
+        let year = parseInt(dm[3]);
+        if (year < 100) year += 2000;
+        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) invoiceDate = { month: mon - 1, year };
+      }
+    }
     if (/final\s*summary/i.test(line)) { inSummary = true; continue; }
     if (!inSummary) continue;
     if (/^\s*total\s+[\d,]/i.test(line) || /end\s*of\s*report/i.test(line)) break;
@@ -91,7 +102,7 @@ function parseSummary(lines) {
     if (!details[cat]) details[cat] = [];
     details[cat].push({ desc, uom, qty });
   }
-  return { totals, details };
+  return { totals, details, invoiceDate };
 }
 
 export default function BeverageFOC() {
@@ -137,14 +148,22 @@ export default function BeverageFOC() {
     try {
       const buf = await file.arrayBuffer();
       const lines = await extractLines(buf);
-      const { totals, details: det } = parseSummary(lines);
+      const { totals, details: det, invoiceDate } = parseSummary(lines);
       const cats = Object.keys(totals);
       if (!cats.length) { setUploadMsg('Could not find "Final Summary By Items" in this PDF.'); return; }
-      bulkSet(totals);
-      const nextDetail = { ...allDetail, [mk]: det };
+      if (invoiceDate) { setMo(invoiceDate.month); setYr(invoiceDate.year); }
+      const useMk = invoiceDate ? `${invoiceDate.year}-${String(invoiceDate.month + 1).padStart(2, '0')}` : mk;
+      const useQty = allData[useMk] || {};
+      const merged = { ...useQty };
+      for (const [k, v] of Object.entries(totals)) merged[k] = String(v);
+      const nextAll = { ...allData, [useMk]: merged };
+      setAllData(nextAll);
+      try { localStorage.setItem(LS_KEY, JSON.stringify(nextAll)); } catch {}
+      const nextDetail = { ...allDetail, [useMk]: det };
       setAllDetail(nextDetail);
       try { localStorage.setItem(LS_DETAIL_KEY, JSON.stringify(nextDetail)); } catch {}
-      setUploadMsg(`Filled ${cats.length} categories from PDF.`);
+      const moLabel = invoiceDate ? `${MONTHS[invoiceDate.month]} ${invoiceDate.year}` : `${MONTHS[mo]} ${yr}`;
+      setUploadMsg(`Filled ${cats.length} categories from PDF → ${moLabel}`);
     } catch (err) {
       setUploadMsg('Failed to read PDF: ' + (err.message || err));
     } finally {
