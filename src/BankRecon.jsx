@@ -386,8 +386,12 @@ function findName(remainder, contLines) {
     if (hasName(l)) candidates.push(l);
   }
   if (candidates.length === 0) return '';
-  const signaled = candidates.find(c => nameSignal(c));
-  return signaled || candidates[0];
+  const cleaned = candidates.map(c => c.replace(/\b[A-Za-z0-9]{15,}\b/g, '').trim());
+  const multiWord = cleaned.findIndex(c => c.split(/\s+/).filter(w => /[A-Za-z]{2,}/.test(w)).length >= 2);
+  if (multiWord >= 0) return cleaned[multiWord];
+  const signaled = cleaned.findIndex((c, i) => c && nameSignal(candidates[i]));
+  if (signaled >= 0) return cleaned[signaled];
+  return cleaned.find(c => c) || candidates[0];
 }
 function shortDesc(desc) {
   const lines = desc.split('\n');
