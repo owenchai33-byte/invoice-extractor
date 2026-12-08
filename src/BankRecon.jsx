@@ -440,14 +440,14 @@ const CSS = `
 .br-tab-count{font-size:11px;color:#a1a1aa;font-weight:400;margin-left:4px}
 .br-section{border:1px solid #e4e4e7;border-radius:8px;overflow:hidden}
 .br-body-inner{padding:14px 16px}
-.br-table{width:100%;border-collapse:collapse;font-size:14px}
-.br-table th{text-align:left;padding:8px 10px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap}
-.br-table td{padding:8px 10px;border-bottom:1px solid #e4e4e7;vertical-align:top}
+.br-table{width:100%;border-collapse:collapse;font-size:11px}
+.br-table th{text-align:left;padding:6px 8px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap}
+.br-table td{padding:6px 8px;border-bottom:1px solid #e4e4e7;vertical-align:top}
 .br-table tr:last-child td{border-bottom:none}
 .br-dfirst td{border-top:2px solid #18181b}
 .br-amt{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
-.br-total{font-weight:700;background:#f0fdf4;font-size:16px}
-.br-total td{padding:10px;border-top:2px solid #15803d}
+.br-total{font-weight:700;background:#f0fdf4;font-size:12px}
+.br-total td{padding:8px;border-top:2px solid #15803d}
 .br-check{width:14px;height:14px;cursor:pointer;accent-color:#18181b}
 .br-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
 .br-tag.charge{background:#eff6ff;color:#2563eb}
@@ -456,7 +456,7 @@ const CSS = `
 .br-noname{color:#dc2626;font-weight:600;font-size:10px;margin-left:6px}
 .br-desc:hover .br-tip{display:block}
 .br-tip{display:none;position:absolute;right:0;top:100%;z-index:100;background:#18181b;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;max-width:400px;box-shadow:0 4px 12px rgba(0,0,0,.15);pointer-events:none;line-height:1.5}
-.br-daily{background:#eff6ff;font-weight:700;font-size:16px;border-left:2px solid #2563eb;color:#1e40af}
+.br-daily{background:#eff6ff;font-weight:700;font-size:12px;border-left:2px solid #2563eb;color:#1e40af}
 .br-daily.loan{background:#fef2f2;border-left-color:#dc2626;color:#dc2626}
 .br-daily.mixed{background:#f5f5f4;border-left-color:#a1a1aa}
 .br-clear{padding:8px 20px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;border:2px solid #dc2626;background:#fef2f2;color:#dc2626;margin-left:auto}
@@ -470,7 +470,7 @@ const CSS = `
 .br-dh{cursor:pointer;user-select:none;border-top:2px solid #18181b}
 .br-dh:first-child{border-top:none}
 .br-dh:hover{background:#f4f4f5}
-.br-dh td{padding:10px;font-weight:700;font-size:16px;vertical-align:middle}
+.br-dh td{padding:8px;font-weight:700;font-size:12px;vertical-align:middle}
 .br-dh .br-arrow{display:inline-block;width:14px;font-size:10px;color:#71717a;margin-right:4px;transition:transform .15s}
 .br-dh .br-arrow.open{transform:rotate(90deg)}
 .br-dh-count{font-size:10px;color:#71717a;font-weight:400;margin-left:8px}
