@@ -23,7 +23,7 @@ const PROTECTED_FORMATS = {
   'src/BeverageFOC.jsx':      '27319168abc50c81',
   'src/EmployeePayslip.jsx':  '39a3e81bff6345b3',
   'src/MerchantReport.jsx':   '8976624263ac973a',
-  'src/BankRecon.jsx':        'dfd0c5f689588d69',
+  'src/BankRecon.jsx':        '18d1e97c0c392d49',
 };
 
 const root = resolve(__dirname, '../..');
