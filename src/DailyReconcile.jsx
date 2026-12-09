@@ -12,6 +12,11 @@ async function parseBankCredits(arrayBuffer) {
   const credits = [];
   let currentDate = '';
 
+  let pendingTxn = null;
+  let pastHeader = false;
+  const flush = () => { if (pendingTxn && pendingTxn.credit > 0) credits.push(pendingTxn); pendingTxn = null; };
+  const isJunk = (s) => /computer generated (statement|receipt)|terima kasih|thank you for banking|privacy notice|notis privasi|excellence is our commitment|perhatian|attention|no signature is required|bank for the people|public bank berhad|public islamic bank|printed date/i.test(s);
+
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const content = await page.getTextContent();
@@ -28,11 +33,6 @@ async function parseBankCredits(arrayBuffer) {
     }
 
     const rows = [...rowMap.entries()].sort((a, b) => b[0] - a[0]);
-    let pendingTxn = null;
-    let pastHeader = false;
-
-    const flush = () => { if (pendingTxn && pendingTxn.credit > 0) credits.push(pendingTxn); pendingTxn = null; };
-    const isJunk = (s) => /computer generated statement|terima kasih|thank you for banking|privacy notice|notis privasi|excellence is our commitment|perhatian|attention/i.test(s);
 
     for (const [, rowItems] of rows) {
       const sorted = rowItems.sort((a, b) => a.transform[4] - b.transform[4]);
@@ -48,6 +48,8 @@ async function parseBankCredits(arrayBuffer) {
         else balance = v;
       }
 
+      const rowAll = [date, text, debit, credit, balance].join(' ');
+      if (/TRANSACTION|TARIKH/i.test(rowAll) && /DEBIT|KREDIT|CREDIT|BAKI|BALANCE/i.test(rowAll)) { pastHeader = true; continue; }
       if (/^(TARIKH|DATE)$/i.test(text) || /^(URUS NIAGA|TRANSACTION)$/i.test(text)) { pastHeader = true; continue; }
       if (/DEBIT|KREDIT|CREDIT|BAKI|BALANCE/i.test(text) && !date && !debit && !credit) { pastHeader = true; continue; }
       if (!pastHeader) continue;
@@ -58,7 +60,8 @@ async function parseBankCredits(arrayBuffer) {
       }
       if (/bal(ance)?\s*c\/f/i.test(text) || /baki\s*(c\/f|ke\s*hadapan)/i.test(text)) { flush(); continue; }
 
-      if (date && /^\d{2}\/\d{2}$/.test(date)) currentDate = date;
+      const dateMatch = date && date.match(/^(\d{2}\/\d{2})(\/\d{2,4})?$/);
+      if (dateMatch) currentDate = dateMatch[1];
 
       const parseAmt = (s) => { if (!s) return 0; return parseFloat(s.replace(/,/g, '')) || 0; };
       const cVal = parseAmt(credit);
