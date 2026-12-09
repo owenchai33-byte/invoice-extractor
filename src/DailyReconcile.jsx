@@ -418,6 +418,13 @@ export default function DailyReconcile() {
                       <td className="dr-amt">{fmtAmt(t.credit)}</td>
                     </tr>
                   ))}
+                  {manualChecked > 0 && (
+                    <tr className="dr-ticked-total">
+                      <td colSpan={3}>Ticked ({manualChecked})</td>
+                      <td></td>
+                      <td className="dr-amt">{fmtAmt(filteredWithIdx.filter(({ idx }) => checked.has('b' + idx)).reduce((s, { txn }) => s + txn.credit, 0))}</td>
+                    </tr>
+                  )}
                   <tr className="dr-total">
                     <td colSpan={3}>Daily Total ({filtered.length} credits · {manualChecked} verified)</td>
                     <td></td>
@@ -480,6 +487,14 @@ export default function DailyReconcile() {
                   {reconRows.length === 0 && (
                     <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
                   )}
+                  {reconChecked > 0 && (
+                    <tr className="dr-ticked-total">
+                      <td colSpan={3}>Ticked ({reconChecked})</td>
+                      <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
+                      <td></td>
+                      <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</td>
+                    </tr>
+                  )}
                   <tr className="dr-total">
                     <td colSpan={3}>Showing {reconRows.length} entries · {reconChecked} verified</td>
                     <td className="dr-amt">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
@@ -534,6 +549,8 @@ const CSS = `
 .dr-table td{padding:8px 10px;border-bottom:1px solid #e4e4e7;vertical-align:top}
 .dr-table tr:last-child td{border-bottom:none}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
+.dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
 .dr-total{font-weight:700;background:#f0fdf4;font-size:14px}
 .dr-total td{padding:10px;border-top:2px solid #15803d}
 .dr-check{width:16px;height:16px;cursor:pointer;accent-color:#059669}
