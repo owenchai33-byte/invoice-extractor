@@ -5,7 +5,7 @@ import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const LS_KEY = 'dr_saved';
-const DR_VER = 1;
+const DR_VER = 2;
 
 async function parseBankCredits(arrayBuffer) {
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
@@ -117,6 +117,79 @@ function shortName(desc) {
   return name && /[A-Za-z]{2,}/.test(name) ? name : desc.split('\n')[0].substring(0, 40);
 }
 
+async function parseSystemReport(arrayBuffer) {
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+  const entries = [];
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const items = content.items.filter(i => i.str.trim());
+
+    const rowMap = new Map();
+    for (const item of items) {
+      const y = Math.round(item.transform[5] * 10) / 10;
+      let matched = false;
+      for (const [ky] of rowMap) {
+        if (Math.abs(ky - y) < 3) { rowMap.get(ky).push(item); matched = true; break; }
+      }
+      if (!matched) rowMap.set(y, [item]);
+    }
+
+    const rows = [...rowMap.entries()].sort((a, b) => b[0] - a[0]);
+
+    for (const [, rowItems] of rows) {
+      const sorted = rowItems.sort((a, b) => a.transform[4] - b.transform[4]);
+      const left = sorted.filter(i => i.transform[4] < 290);
+      const right = sorted.filter(i => i.transform[4] >= 290);
+
+      for (const half of [left, right]) {
+        if (half.length < 2) continue;
+        const texts = half.map(i => i.str.trim());
+        const joined = texts.join(' ');
+        if (/Payment Date|Document Number|Final Total|Credit Card|Count|Total:|End of Report|DuitNow Reconciliation|Page \d/i.test(joined)) continue;
+
+        const dateStr = texts.find(t => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t));
+        const docNo = texts.find(t => /^T\d{2}-\d{6}$/.test(t));
+        const amtStr = texts.find(t => /^[\d,]+\.\d{2}$/.test(t));
+
+        if (dateStr && docNo && amtStr) {
+          const amount = parseFloat(amtStr.replace(/,/g, ''));
+          if (!isNaN(amount) && amount > 0) {
+            entries.push({ date: dateStr, docNo, amount });
+          }
+        }
+      }
+    }
+  }
+
+  return entries;
+}
+
+function reconcile(bankCredits, sysEntries) {
+  const usedSys = new Set();
+  const matched = [];
+  const bankOnly = [];
+
+  for (let bi = 0; bi < bankCredits.length; bi++) {
+    const bank = bankCredits[bi];
+    let found = false;
+    for (let si = 0; si < sysEntries.length; si++) {
+      if (usedSys.has(si)) continue;
+      if (Math.abs(bank.credit - sysEntries[si].amount) < 0.005) {
+        matched.push({ bankIdx: bi, sysIdx: si });
+        usedSys.add(si);
+        found = true;
+        break;
+      }
+    }
+    if (!found) bankOnly.push(bi);
+  }
+
+  const sysOnly = sysEntries.map((_, i) => i).filter(i => !usedSys.has(i));
+  return { matched, bankOnly, sysOnly };
+}
+
 function loadSaved() {
   try {
     const s = localStorage.getItem(LS_KEY);
@@ -133,6 +206,7 @@ const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, 
 export default function DailyReconcile() {
   const saved = useRef(loadSaved());
   const [credits, setCredits] = useState(saved.current?.credits || null);
+  const [sysEntries, setSysEntries] = useState(saved.current?.sysEntries || null);
   const [checked, setChecked] = useState(() => new Set(saved.current?.checked || []));
   const [selectedDate, setSelectedDate] = useState(() => {
     if (saved.current?.credits?.length) {
@@ -141,23 +215,26 @@ export default function DailyReconcile() {
     }
     return null;
   });
-  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
-  const [dragging, setDragging] = useState(false);
-  const fileRef = useRef(null);
+  const [draggingBank, setDraggingBank] = useState(false);
+  const [draggingSys, setDraggingSys] = useState(false);
+  const bankRef = useRef(null);
+  const sysRef = useRef(null);
 
   useEffect(() => {
     if (credits) {
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, checked: [...checked] }));
+        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, sysEntries, checked: [...checked] }));
       } catch {}
     }
-  }, [credits, checked]);
+  }, [credits, sysEntries, checked]);
 
-  const handleFiles = async (files) => {
+  const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;
     setError('');
-    setLoading(true);
+    setLoading('bank');
     try {
       let all = [];
       for (const file of files) {
@@ -179,112 +256,161 @@ export default function DailyReconcile() {
         setSelectedDate(dates[0] || null);
       }
     } catch (err) {
-      setError('Could not read PDF: ' + (err.message || 'unknown error'));
+      setError('Could not read bank PDF: ' + (err.message || 'unknown error'));
     }
-    setLoading(false);
+    setLoading('');
   };
 
-  const handleDrop = (e) => {
+  const handleSysFiles = async (files) => {
+    if (!files || files.length === 0) return;
+    setError('');
+    setLoading('sys');
+    try {
+      let all = [];
+      for (const file of files) {
+        const buf = await file.arrayBuffer();
+        const parsed = await parseSystemReport(buf);
+        all = all.concat(parsed);
+      }
+      if (!all.length) {
+        setError('No DuitNow entries found in this PDF.');
+      } else {
+        setSysEntries(all);
+        setChecked(new Set());
+        setFilter('all');
+      }
+    } catch (err) {
+      setError('Could not read system report: ' + (err.message || 'unknown error'));
+    }
+    setLoading('');
+  };
+
+  const handleDrop = (type) => (e) => {
     e.preventDefault();
-    setDragging(false);
-    const files = e.dataTransfer.files;
-    if (files?.length) handleFiles([...files].filter(f => /\.pdf$/i.test(f.name)));
+    if (type === 'bank') setDraggingBank(false); else setDraggingSys(false);
+    const files = [...e.dataTransfer.files].filter(f => /\.pdf$/i.test(f.name));
+    if (files.length) { if (type === 'bank') handleBankFiles(files); else handleSysFiles(files); }
   };
 
   const clearAll = () => {
     localStorage.removeItem(LS_KEY);
     setCredits(null);
+    setSysEntries(null);
     setChecked(new Set());
+    setFilter('all');
   };
 
-  const toggleCheck = (idx) => setChecked(prev => { const next = new Set(prev); if (next.has(idx)) next.delete(idx); else next.add(idx); return next; });
+  const toggleCheck = (key) => setChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+
+  const hasRecon = credits && sysEntries;
+  const recon = hasRecon ? reconcile(credits, sysEntries) : null;
 
   const dates = credits ? [...new Set(credits.map(t => t.date))] : [];
   const activeDate = selectedDate || (dates.length > 0 ? dates[0] : null);
-  const filtered = credits ? credits.filter(t => t.date === activeDate) : [];
-  const filteredWithIdx = filtered.map(t => ({ txn: t, idx: credits.indexOf(t) }));
-  const checkedCount = filteredWithIdx.filter(({idx}) => checked.has(idx)).length;
+
+  // Manual mode: bank only, no system report
+  const filtered = credits && !sysEntries ? credits.filter(t => t.date === activeDate) : [];
+  const filteredWithIdx = filtered.map(t => ({ txn: t, idx: credits ? credits.indexOf(t) : 0 }));
+  const manualChecked = filteredWithIdx.filter(({ idx }) => checked.has('b' + idx)).length;
   const dailyTotal = filtered.reduce((s, t) => s + t.credit, 0);
+
+  // Reconciliation mode rows
+  let reconRows = [];
+  if (recon) {
+    const { matched, bankOnly, sysOnly } = recon;
+    if (filter === 'all' || filter === 'matched') {
+      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, key: 'm' + m.bankIdx }));
+    }
+    if (filter === 'all' || filter === 'bankOnly') {
+      bankOnly.forEach(bi => reconRows.push({ type: 'bankOnly', bankIdx: bi, key: 'b' + bi }));
+    }
+    if (filter === 'all' || filter === 'sysOnly') {
+      sysOnly.forEach(si => reconRows.push({ type: 'sysOnly', sysIdx: si, key: 's' + si }));
+    }
+  }
+
+  const reconChecked = reconRows.filter(r => checked.has(r.key)).length;
+
+  const uploadBox = (type, isDragging, setDrag, ref, icon, label, hint) => (
+    <div
+      className={`dr-upload${isDragging ? ' drag' : ''}`}
+      onClick={() => ref.current?.click()}
+      onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+      onDragLeave={() => setDrag(false)}
+      onDrop={handleDrop(type)}
+    >
+      <div className="dr-icon">{icon}</div>
+      <div className="dr-label">{label}</div>
+      <div className="dr-hint">{hint}</div>
+    </div>
+  );
 
   return (
     <div className="dr-root">
       <style>{CSS}</style>
       <div className="dr-bar">
         <h1>DAILY RECONCILE</h1>
-        <span style={{ fontSize: 11, color: '#a1a1aa', fontWeight: 400 }}>Upload daily bank statement · Verify each credit against cashier's record</span>
+        <span style={{ fontSize: 11, color: '#a1a1aa', fontWeight: 400 }}>
+          {hasRecon ? 'Bank vs System · Auto-matched by amount' : 'Upload daily bank statement · Verify credits'}
+        </span>
         {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
       </div>
       <div className="dr-body">
+        {/* Upload areas */}
         {!credits && (
-          <div className="dr-upload-area">
-            <div
-              className={`dr-upload${dragging ? ' drag' : ''}`}
-              onClick={() => fileRef.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-            >
-              <div className="dr-icon">📋</div>
-              <div className="dr-label">Click to upload or drag & drop</div>
-              <div className="dr-hint">Public Bank daily statement PDF</div>
+          <div className="dr-dual-upload">
+            <div className="dr-upload-col">
+              {uploadBox('bank', draggingBank, setDraggingBank, bankRef, '🏦', 'Bank Statement', 'PBB daily statement PDF')}
             </div>
-            <div className="dr-privacy">🔒 100% browser-side — your bank data never leaves this device</div>
+            <div className="dr-upload-col">
+              {uploadBox('sys', draggingSys, setDraggingSys, sysRef, '📊', 'System Report', 'DuitNow Reconciliation Report PDF')}
+            </div>
           </div>
         )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf"
-          style={{ display: 'none' }}
-          multiple
-          onChange={(e) => { const f = e.target.files; if (f?.length) handleFiles([...f]); e.target.value = ''; }}
-        />
 
-        {loading && <div className="dr-loading">Reading bank statement...</div>}
+        {!credits && <div className="dr-privacy">🔒 100% browser-side — your bank data never leaves this device</div>}
+
+        <input ref={bankRef} type="file" accept=".pdf" style={{ display: 'none' }} multiple
+          onChange={(e) => { const f = e.target.files; if (f?.length) handleBankFiles([...f]); e.target.value = ''; }} />
+        <input ref={sysRef} type="file" accept=".pdf" style={{ display: 'none' }} multiple
+          onChange={(e) => { const f = e.target.files; if (f?.length) handleSysFiles([...f]); e.target.value = ''; }} />
+
+        {loading && <div className="dr-loading">{loading === 'bank' ? 'Reading bank statement...' : 'Reading system report...'}</div>}
         {error && <div className="dr-error">{error}</div>}
 
-        {credits && (
+        {/* Bank uploaded, no system: show system upload prompt + manual view */}
+        {credits && !sysEntries && (
           <>
             <div className="dr-summary">
               <div style={{ fontSize: 12, color: '#15803d' }}>
-                <strong style={{ color: '#166534' }}>Statement parsed</strong> — {filtered.length} credits for {activeDate || '—'}
-                <span style={{ marginLeft: 12, fontWeight: 700, color: checkedCount === filtered.length ? '#166534' : '#d97706' }}>
-                  {checkedCount}/{filtered.length} verified
+                <strong style={{ color: '#166534' }}>Bank parsed</strong> — {filtered.length} credits for {activeDate || '—'}
+                <span style={{ marginLeft: 12, fontWeight: 700, color: manualChecked === filtered.length ? '#166534' : '#d97706' }}>
+                  {manualChecked}/{filtered.length} verified
                 </span>
               </div>
-              <button className="dr-upload-new" onClick={() => fileRef.current?.click()}>Upload new</button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>
+                <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
+              </div>
             </div>
 
             {dates.length > 1 && (
               <div className="dr-tabs">
-                {dates.map(d => {
-                  const dIdxs = credits.map((t, i) => t.date === d ? i : -1).filter(i => i >= 0);
-                  const dChecked = dIdxs.filter(i => checked.has(i)).length;
-                  const allDone = dChecked === dIdxs.length;
-                  return (
-                    <button key={d} className={`dr-tab${d === activeDate ? ' active' : ''}${allDone ? ' done' : ''}`} onClick={() => setSelectedDate(d)}>
-                      {d} <span className="dr-tab-count">{dChecked}/{dIdxs.length}</span>
-                    </button>
-                  );
-                })}
+                {dates.map(d => (
+                  <button key={d} className={`dr-tab${d === activeDate ? ' active' : ''}`} onClick={() => setSelectedDate(d)}>{d}</button>
+                ))}
               </div>
             )}
 
             <div className="dr-section">
               <table className="dr-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: 32 }}>✓</th>
-                    <th>#</th>
-                    <th>From</th>
-                    <th>Pg</th>
-                    <th className="dr-amt">Amount (RM)</th>
-                  </tr>
-                </thead>
+                <thead><tr>
+                  <th style={{ width: 32 }}>✓</th><th>#</th><th>From</th><th>Pg</th><th className="dr-amt">Amount (RM)</th>
+                </tr></thead>
                 <tbody>
-                  {filteredWithIdx.map(({txn: t, idx: i}, j) => (
-                    <tr key={i} className={checked.has(i) ? 'dr-checked' : ''}>
-                      <td><input type="checkbox" className="dr-check" checked={checked.has(i)} onChange={() => toggleCheck(i)} /></td>
+                  {filteredWithIdx.map(({ txn: t, idx: i }, j) => (
+                    <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : ''}>
+                      <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /></td>
                       <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
                       <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
                       <td className="dr-page">p{t.page}</td>
@@ -292,9 +418,72 @@ export default function DailyReconcile() {
                     </tr>
                   ))}
                   <tr className="dr-total">
-                    <td colSpan={3}>Daily Total ({filtered.length} credits · {checkedCount} verified)</td>
+                    <td colSpan={3}>Daily Total ({filtered.length} credits · {manualChecked} verified)</td>
                     <td></td>
                     <td className="dr-amt">{fmtAmt(dailyTotal)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {/* Both uploaded: reconciliation view */}
+        {hasRecon && (
+          <>
+            <div className="dr-recon-summary">
+              <div className="dr-recon-stat matched">✅ {recon.matched.length} matched</div>
+              <div className="dr-recon-stat bank-only">🏦 {recon.bankOnly.length} bank only</div>
+              <div className={`dr-recon-stat sys-only${recon.sysOnly.length > 0 ? ' alert' : ''}`}>📊 {recon.sysOnly.length} system only</div>
+              <div style={{ flex: 1 }}></div>
+              <div style={{ fontSize: 11, color: '#71717a' }}>
+                Bank: {fmtAmt(credits.reduce((s, c) => s + c.credit, 0))} · System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}
+              </div>
+              <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>New Bank</button>
+              <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>New System</button>
+            </div>
+
+            <div className="dr-tabs">
+              <button className={`dr-tab${filter === 'all' ? ' active' : ''}`} onClick={() => setFilter('all')}>All {credits.length + recon.sysOnly.length}</button>
+              <button className={`dr-tab${filter === 'matched' ? ' active' : ''} done`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
+              <button className={`dr-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
+              <button className={`dr-tab${filter === 'sysOnly' ? ' active' : ''}${recon.sysOnly.length > 0 ? ' warn' : ''}`} onClick={() => setFilter('sysOnly')}>System Only {recon.sysOnly.length}</button>
+            </div>
+
+            <div className="dr-section">
+              <table className="dr-table">
+                <thead><tr>
+                  <th style={{ width: 32 }}>✓</th>
+                  <th style={{ width: 24 }}></th>
+                  <th>From</th>
+                  <th className="dr-amt">Bank (RM)</th>
+                  <th>Doc No</th>
+                  <th className="dr-amt">System (RM)</th>
+                </tr></thead>
+                <tbody>
+                  {reconRows.map((r, j) => {
+                    const bank = r.bankIdx != null ? credits[r.bankIdx] : null;
+                    const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
+                    const icon = r.type === 'matched' ? '✅' : r.type === 'bankOnly' ? '🏦' : '📊';
+                    return (
+                      <tr key={r.key} className={`dr-row-${r.type}${checked.has(r.key) ? ' dr-checked' : ''}`}>
+                        <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /></td>
+                        <td style={{ fontSize: 11 }}>{icon}</td>
+                        <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
+                        <td className="dr-amt">{bank ? fmtAmt(bank.credit) : '—'}</td>
+                        <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
+                        <td className="dr-amt">{sys ? fmtAmt(sys.amount) : '—'}</td>
+                      </tr>
+                    );
+                  })}
+                  {reconRows.length === 0 && (
+                    <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
+                  )}
+                  <tr className="dr-total">
+                    <td colSpan={3}>Showing {reconRows.length} entries · {reconChecked} verified</td>
+                    <td className="dr-amt">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
+                    <td></td>
+                    <td className="dr-amt">{fmtAmt(reconRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</td>
                   </tr>
                 </tbody>
               </table>
@@ -311,22 +500,32 @@ const CSS = `
 .dr-bar{background:#fff;border-bottom:1px solid #e4e4e7;padding:0 24px;display:flex;align-items:center;gap:16px;height:56px;position:sticky;top:0;z-index:50}
 .dr-bar h1{font-size:15px;font-weight:800;letter-spacing:.04em;margin:0;color:#18181b}
 .dr-body{margin:0;padding:24px 48px;flex:1;overflow-y:auto}
-.dr-upload-area{max-width:480px;margin:0 auto 24px}
+.dr-dual-upload{display:flex;gap:24px;max-width:720px;margin:0 auto 16px}
+.dr-upload-col{flex:1}
 .dr-upload{border:2px dashed #d4d4d8;border-radius:8px;padding:32px;text-align:center;cursor:pointer;transition:all .15s}
 .dr-upload:hover{border-color:#2563eb;background:#eff6ff}
 .dr-upload.drag{border-color:#2563eb;background:#eff6ff}
 .dr-icon{font-size:32px;margin-bottom:8px}
 .dr-label{font-size:13px;font-weight:600;color:#18181b}
 .dr-hint{font-size:11px;color:#a1a1aa;margin-top:4px}
-.dr-privacy{font-size:10px;color:#a1a1aa;margin-top:8px;text-align:center}
-.dr-summary{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.dr-privacy{font-size:10px;color:#a1a1aa;text-align:center;margin-bottom:16px}
+.dr-summary{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dr-recon-summary{background:#fff;border:1px solid #e4e4e7;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.dr-recon-stat{font-size:13px;font-weight:700;padding:4px 12px;border-radius:6px}
+.dr-recon-stat.matched{background:#f0fdf4;color:#166534}
+.dr-recon-stat.bank-only{background:#eff6ff;color:#1e40af}
+.dr-recon-stat.sys-only{background:#f4f4f5;color:#3f3f46}
+.dr-recon-stat.sys-only.alert{background:#fef2f2;color:#dc2626}
 .dr-upload-new{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
 .dr-upload-new:hover{background:#047857}
+.dr-sys-btn{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #2563eb;background:#2563eb;color:#fff}
+.dr-sys-btn:hover{background:#1d4ed8}
 .dr-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .dr-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;transition:all .15s}
 .dr-tab:hover{border-color:#2563eb;color:#2563eb}
 .dr-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
 .dr-tab.done{border-color:#059669}.dr-tab.done.active{background:#059669;border-color:#059669}
+.dr-tab.warn{border-color:#dc2626;color:#dc2626}.dr-tab.warn.active{background:#dc2626;border-color:#dc2626;color:#fff}
 .dr-tab-count{font-size:11px;font-weight:400;opacity:.7;margin-left:4px}
 .dr-section{border:1px solid #e4e4e7;border-radius:8px;overflow:hidden}
 .dr-table{width:100%;border-collapse:collapse;font-size:13px}
@@ -339,7 +538,10 @@ const CSS = `
 .dr-check{width:16px;height:16px;cursor:pointer;accent-color:#059669}
 .dr-checked{background:#f0fdf4}
 .dr-checked td{color:#166534}
-.dr-name{position:relative;max-width:340px;cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-row-matched{}
+.dr-row-bankOnly td{background:#fefce8}
+.dr-row-sysOnly td{background:#fef2f2}
+.dr-name{position:relative;max-width:280px;cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dr-name:hover .dr-tip{display:block}
 .dr-tip{display:none;position:absolute;right:0;top:100%;z-index:100;background:#18181b;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;max-width:400px;box-shadow:0 4px 12px rgba(0,0,0,.15);pointer-events:none;line-height:1.5}
 .dr-page{color:#71717a;font-size:11px}
@@ -347,6 +549,6 @@ const CSS = `
 .dr-clear:hover{background:#dc2626;color:#fff}
 .dr-error{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:#dc2626}
 .dr-loading{font-size:12px;color:#71717a;margin:12px 0}
-@media(max-width:900px){.dr-body{padding:16px 12px}}
+@media(max-width:900px){.dr-body{padding:16px 12px}.dr-dual-upload{flex-direction:column}}
 @media print{.dr-root{display:none}}
 `;
