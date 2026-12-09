@@ -252,7 +252,7 @@ export default function DailyReconcile() {
         setError('No credit transactions found in this PDF.');
       } else {
         setCredits(all);
-        setChecked(new Set());
+        setChecked(new Set(all.map((_, i) => 'b' + i)));
         const dates = [...new Set(all.map(t => t.date))];
         setSelectedDate(dates[0] || null);
       }
@@ -277,8 +277,15 @@ export default function DailyReconcile() {
         setError('No DuitNow entries found in this PDF.');
       } else {
         setSysEntries(all);
-        setChecked(new Set());
         setFilter('all');
+        setChecked(prev => {
+          const keys = new Set();
+          const r = reconcile(credits, all);
+          r.matched.forEach(m => keys.add('m' + m.bankIdx));
+          r.bankOnly.forEach(bi => keys.add('b' + bi));
+          r.sysOnly.forEach(si => keys.add('s' + si));
+          return keys;
+        });
       }
     } catch (err) {
       setError('Could not read system report: ' + (err.message || 'unknown error'));
