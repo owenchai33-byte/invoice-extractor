@@ -242,6 +242,7 @@ export default function DailyReconcile() {
         const parsed = await parseBankCredits(buf);
         all = all.concat(parsed);
       }
+      all = all.filter(t => !/^DEP-CASH|^DEP-(LOC|HSE)\s*CHEQ|^INW\s*CLG\s*CHEQ/i.test(t.description.replace(/\n/g, ' ')));
       all.sort((a, b) => {
         const [da, ma] = (a.date || '').split('/').map(Number);
         const [db, mb] = (b.date || '').split('/').map(Number);
