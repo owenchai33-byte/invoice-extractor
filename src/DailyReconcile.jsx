@@ -110,26 +110,19 @@ function loadSaved() {
   return null;
 }
 
-function groupByDate(items) {
-  const groups = [];
-  let current = null;
-  items.forEach((t, i) => {
-    if (!current || current.date !== t.date) {
-      current = { date: t.date, items: [] };
-      groups.push(current);
-    }
-    current.items.push({ txn: t, idx: i });
-  });
-  return groups;
-}
-
 const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
 
 export default function DailyReconcile() {
   const saved = useRef(loadSaved());
   const [credits, setCredits] = useState(saved.current?.credits || null);
   const [checked, setChecked] = useState(() => new Set(saved.current?.checked || []));
-  const [collapsed, setCollapsed] = useState(() => new Set(saved.current?.collapsed || []));
+  const [selectedDate, setSelectedDate] = useState(() => {
+    if (saved.current?.credits?.length) {
+      const dates = [...new Set(saved.current.credits.map(t => t.date))];
+      return dates[0] || null;
+    }
+    return null;
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -138,10 +131,10 @@ export default function DailyReconcile() {
   useEffect(() => {
     if (credits) {
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, checked: [...checked], collapsed: [...collapsed] }));
+        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, checked: [...checked] }));
       } catch {}
     }
-  }, [credits, checked, collapsed]);
+  }, [credits, checked]);
 
   const handleFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -164,7 +157,8 @@ export default function DailyReconcile() {
       } else {
         setCredits(all);
         setChecked(new Set());
-        setCollapsed(new Set());
+        const dates = [...new Set(all.map(t => t.date))];
+        setSelectedDate(dates[0] || null);
       }
     } catch (err) {
       setError('Could not read PDF: ' + (err.message || 'unknown error'));
@@ -183,15 +177,16 @@ export default function DailyReconcile() {
     localStorage.removeItem(LS_KEY);
     setCredits(null);
     setChecked(new Set());
-    setCollapsed(new Set());
   };
 
   const toggleCheck = (idx) => setChecked(prev => { const next = new Set(prev); if (next.has(idx)) next.delete(idx); else next.add(idx); return next; });
-  const toggleCollapse = (key) => setCollapsed(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
 
-  const groups = credits ? groupByDate(credits) : [];
-  const checkedCount = credits ? credits.filter((_, i) => checked.has(i)).length : 0;
-  const grandTotal = credits ? credits.reduce((s, t) => s + t.credit, 0) : 0;
+  const dates = credits ? [...new Set(credits.map(t => t.date))] : [];
+  const activeDate = selectedDate || (dates.length > 0 ? dates[0] : null);
+  const filtered = credits ? credits.filter(t => t.date === activeDate) : [];
+  const filteredWithIdx = filtered.map(t => ({ txn: t, idx: credits.indexOf(t) }));
+  const checkedCount = filteredWithIdx.filter(({idx}) => checked.has(idx)).length;
+  const dailyTotal = filtered.reduce((s, t) => s + t.credit, 0);
 
   return (
     <div className="dr-root">
@@ -234,59 +229,54 @@ export default function DailyReconcile() {
           <>
             <div className="dr-summary">
               <div style={{ fontSize: 12, color: '#15803d' }}>
-                <strong style={{ color: '#166534' }}>Statement parsed</strong> — {credits.length} credit transactions
-                <span style={{ marginLeft: 12, fontWeight: 700, color: checkedCount === credits.length ? '#166534' : '#d97706' }}>
-                  {checkedCount}/{credits.length} verified
+                <strong style={{ color: '#166534' }}>Statement parsed</strong> — {filtered.length} credits for {activeDate || '—'}
+                <span style={{ marginLeft: 12, fontWeight: 700, color: checkedCount === filtered.length ? '#166534' : '#d97706' }}>
+                  {checkedCount}/{filtered.length} verified
                 </span>
               </div>
               <button className="dr-upload-new" onClick={() => fileRef.current?.click()}>Upload new</button>
             </div>
+
+            {dates.length > 1 && (
+              <div className="dr-tabs">
+                {dates.map(d => {
+                  const dIdxs = credits.map((t, i) => t.date === d ? i : -1).filter(i => i >= 0);
+                  const dChecked = dIdxs.filter(i => checked.has(i)).length;
+                  const allDone = dChecked === dIdxs.length;
+                  return (
+                    <button key={d} className={`dr-tab${d === activeDate ? ' active' : ''}${allDone ? ' done' : ''}`} onClick={() => setSelectedDate(d)}>
+                      {d} <span className="dr-tab-count">{dChecked}/{dIdxs.length}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="dr-section">
               <table className="dr-table">
                 <thead>
                   <tr>
                     <th style={{ width: 32 }}>✓</th>
-                    <th>Date</th>
+                    <th>#</th>
                     <th>From</th>
                     <th>Pg</th>
                     <th className="dr-amt">Amount (RM)</th>
-                    <th className="dr-amt">Daily Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {groups.map(g => {
-                    const ck = 'dr_' + g.date;
-                    const isCollapsed = collapsed.has(ck);
-                    const dailyTotal = g.items.reduce((s, {txn}) => s + txn.credit, 0);
-                    const dayChecked = g.items.filter(({idx}) => checked.has(idx)).length;
-                    const allDayChecked = dayChecked === g.items.length;
-
-                    return isCollapsed ? (
-                      <tr key={ck} className="dr-dh" onClick={() => toggleCollapse(ck)}>
-                        <td><span className={`dr-status ${allDayChecked ? 'done' : ''}`}>{dayChecked}/{g.items.length}</span></td>
-                        <td><span className="dr-arrow">▶</span>{g.date}</td>
-                        <td colSpan={2}><span className="dr-dh-count">{g.items.length} credits</span></td>
-                        <td className="dr-amt">{fmtAmt(dailyTotal)}</td>
-                        <td className="dr-amt dr-daily">{fmtAmt(dailyTotal)}</td>
-                      </tr>
-                    ) : (
-                      g.items.map(({txn: t, idx: i}, j) => (
-                        <tr key={i} className={`${j === 0 ? 'dr-dfirst' : ''} ${checked.has(i) ? 'dr-checked' : ''}`}>
-                          <td><input type="checkbox" className="dr-check" checked={checked.has(i)} onChange={() => toggleCheck(i)} /></td>
-                          <td style={{ whiteSpace: 'nowrap', cursor: 'pointer' }} onClick={() => toggleCollapse(ck)}>{j === 0 && <span className="dr-arrow open">▶</span>}{t.date}</td>
-                          <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
-                          <td className="dr-page">p{t.page}</td>
-                          <td className="dr-amt">{fmtAmt(t.credit)}</td>
-                          <td className="dr-amt dr-daily">{j === 0 && fmtAmt(dailyTotal)}</td>
-                        </tr>
-                      ))
-                    );
-                  })}
+                  {filteredWithIdx.map(({txn: t, idx: i}, j) => (
+                    <tr key={i} className={checked.has(i) ? 'dr-checked' : ''}>
+                      <td><input type="checkbox" className="dr-check" checked={checked.has(i)} onChange={() => toggleCheck(i)} /></td>
+                      <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
+                      <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
+                      <td className="dr-page">p{t.page}</td>
+                      <td className="dr-amt">{fmtAmt(t.credit)}</td>
+                    </tr>
+                  ))}
                   <tr className="dr-total">
-                    <td colSpan={4}>Total ({credits.length} credits · {checkedCount} verified)</td>
-                    <td className="dr-amt">{fmtAmt(grandTotal)}</td>
+                    <td colSpan={3}>Daily Total ({filtered.length} credits · {checkedCount} verified)</td>
                     <td></td>
+                    <td className="dr-amt">{fmtAmt(dailyTotal)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -314,14 +304,18 @@ const CSS = `
 .dr-summary{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
 .dr-upload-new{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
 .dr-upload-new:hover{background:#047857}
+.dr-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.dr-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;transition:all .15s}
+.dr-tab:hover{border-color:#2563eb;color:#2563eb}
+.dr-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.dr-tab.done{border-color:#059669}.dr-tab.done.active{background:#059669;border-color:#059669}
+.dr-tab-count{font-size:11px;font-weight:400;opacity:.7;margin-left:4px}
 .dr-section{border:1px solid #e4e4e7;border-radius:8px;overflow:hidden}
 .dr-table{width:100%;border-collapse:collapse;font-size:13px}
 .dr-table th{text-align:left;padding:8px 10px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap;font-size:12px}
 .dr-table td{padding:8px 10px;border-bottom:1px solid #e4e4e7;vertical-align:top}
 .dr-table tr:last-child td{border-bottom:none}
-.dr-dfirst td{border-top:2px solid #18181b}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dr-daily{background:#eff6ff;font-weight:700;font-size:14px;border-left:2px solid #2563eb;color:#1e40af}
 .dr-total{font-weight:700;background:#f0fdf4;font-size:14px}
 .dr-total td{padding:10px;border-top:2px solid #15803d}
 .dr-check{width:16px;height:16px;cursor:pointer;accent-color:#059669}
@@ -331,15 +325,6 @@ const CSS = `
 .dr-name:hover .dr-tip{display:block}
 .dr-tip{display:none;position:absolute;right:0;top:100%;z-index:100;background:#18181b;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;max-width:400px;box-shadow:0 4px 12px rgba(0,0,0,.15);pointer-events:none;line-height:1.5}
 .dr-page{color:#71717a;font-size:11px}
-.dr-dh{cursor:pointer;user-select:none;border-top:2px solid #18181b}
-.dr-dh:first-child{border-top:none}
-.dr-dh:hover{background:#f4f4f5}
-.dr-dh td{padding:10px;font-weight:700;font-size:13px;vertical-align:middle}
-.dr-arrow{display:inline-block;width:14px;font-size:10px;color:#71717a;margin-right:4px;transition:transform .15s}
-.dr-arrow.open{transform:rotate(90deg)}
-.dr-dh-count{font-size:11px;color:#71717a;font-weight:400;margin-left:8px}
-.dr-status{font-size:11px;font-weight:600;color:#d97706}
-.dr-status.done{color:#166534}
 .dr-clear{padding:8px 20px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;border:2px solid #dc2626;background:#fef2f2;color:#dc2626;margin-left:auto}
 .dr-clear:hover{background:#dc2626;color:#fff}
 .dr-error{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:#dc2626}
