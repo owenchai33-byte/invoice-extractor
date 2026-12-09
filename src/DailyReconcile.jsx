@@ -81,25 +81,40 @@ async function parseBankCredits(arrayBuffer) {
 }
 
 function shortName(desc) {
-  const lines = desc.split('\n');
-  const first = lines[0];
-  const cleaned = first
-    .replace(/^DUITNOW (QR |TRSF )?CR\s*/i, '')
-    .replace(/^TSFR FUND CR[-\s]*(ATM\/EFT\s*)?/i, '')
-    .replace(/^TRSF FUND CR[-\s]*(ATM\/EFT\s*)?/i, '')
-    .replace(/^IBG CR\s*/i, '')
-    .replace(/^IBFT CR\s*/i, '')
-    .replace(/^DEP-CASH\s*/i, 'CASH DEP ')
-    .replace(/\b\d{6,}\b/g, '')
-    .trim();
-  const contNames = lines.slice(1).map(l => l.trim()).filter(Boolean)
-    .map(l => l.replace(/\b[A-Za-z0-9]{15,}\b/g, '').trim())
-    .filter(l => /[A-Za-z]{2,}/.test(l) && !/CHAI JEE KIONG/i.test(l));
-  if (contNames.length > 0) {
-    const best = contNames.find(c => c.split(/\s+/).filter(w => /[A-Za-z]{2,}/.test(w)).length >= 2) || contNames[0];
-    return best;
+  const full = desc.replace(/\n/g, ' ');
+
+  if (/^DEP-CASH/i.test(full)) return 'CASH DEPOSIT';
+  if (/^DEP-(LOC|HSE) CHEQ/i.test(full)) return 'CHEQUE DEPOSIT';
+  if (/^INW CLG CHEQ/i.test(full)) return 'INWARD CHEQUE';
+
+  const afterSB = full.match(/TRADING\s+SB\s+(.+)/i);
+  if (afterSB) {
+    const name = afterSB[1].replace(/QR\s*REF\s*NO:\S*/gi, '').replace(/\b\d{8,}\b/g, '').trim();
+    if (name && /[A-Za-z]{2,}/.test(name)) return name;
   }
-  return cleaned || first;
+
+  const beforeCJK = full.match(/NO:\d+([A-Z][A-Za-z\s.'&()\-]+?)\s+CHAI\s+JEE\s+KIONG/i);
+  if (beforeCJK && beforeCJK[1].trim().length >= 3 && /\s/.test(beforeCJK[1].trim())) return beforeCJK[1].trim();
+
+  if (/TRSF|TSFR/i.test(full)) {
+    const m = full.match(/NO:\d+(?:X+\d*)?\s*([A-Z].+)/i);
+    if (m) {
+      const name = m[1].replace(/\s+(Drinks|CjkCjk)\s*$/i, '').replace(/PAYMENT$/i, '').replace(/\s+INV:.*$/i, '').replace(/CHAI JEE KIONG.*/i, '').trim();
+      if (name.length >= 3) return name;
+    }
+  }
+
+  if (/^DEP-ECP/i.test(full)) {
+    const lines = desc.split('\n').map(l => l.trim()).filter(Boolean);
+    for (const l of lines.slice(1)) {
+      if (/^NO:/i.test(l) || /IMEPS/i.test(l)) continue;
+      const clean = l.replace(/^\d+/, '').replace(/\b(MBBOTC|AMBGIRO|HSB)\b.*/gi, '').trim();
+      if (clean.length >= 3 && /[A-Za-z]{3,}/.test(clean)) return clean;
+    }
+  }
+
+  let name = full.replace(/^DUITNOW.+?(CR|DR)[-\s]*/i, '').replace(/^TSFR FUND.+?(CR|DR)[-\s]*/i, '').replace(/^DEP-\S+[-\s]*/i, '').replace(/NO:\S+/g, '').replace(/QR\s*REF/gi, '').replace(/CHAI JEE KIONG/gi, '').replace(/TRADING\s*SB/gi, '').replace(/\b\d{6,}\b/g, '').replace(/\s+/g, ' ').trim();
+  return name && /[A-Za-z]{2,}/.test(name) ? name : desc.split('\n')[0].substring(0, 40);
 }
 
 function loadSaved() {
