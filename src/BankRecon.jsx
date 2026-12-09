@@ -510,6 +510,7 @@ export default function BankRecon() {
   const [activeTab, setActiveTab] = useState('toKeyed');
   const [selectedMonth, setSelectedMonth] = useState('all');
   const fileRef = useRef(null);
+  const [drChecked, setDrChecked] = useState(() => new Set(saved.current?.drChecked || []));
   const [posData, setPosData] = useState({});
   const [posUploadMsg, setPosUploadMsg] = useState(null);
   const spayRef = useRef(null);
@@ -541,16 +542,17 @@ export default function BankRecon() {
   useEffect(() => {
     if (result) {
       try {
-        localStorage.setItem(LS_BR, JSON.stringify({ v: BR_VER, txns: result.txns, totalPages: result.totalPages, excluded: [...excluded], collapsed: [...collapsed] }));
+        localStorage.setItem(LS_BR, JSON.stringify({ v: BR_VER, txns: result.txns, totalPages: result.totalPages, excluded: [...excluded], collapsed: [...collapsed], drChecked: [...drChecked] }));
       } catch {}
     }
-  }, [result, excluded, collapsed]);
+  }, [result, excluded, collapsed, drChecked]);
 
   const clearAll = () => {
     localStorage.removeItem(LS_BR);
     setResult(null);
     setExcluded(new Set());
     setCollapsed(new Set());
+    setDrChecked(new Set());
     setSelectedMonth('all');
   };
 
@@ -620,6 +622,7 @@ export default function BankRecon() {
   const fToKeyed = result ? filterMonth(result.toKeyed) : [];
   const fOnline = result ? filterMonth(result.onlineTransfers) : [];
   const fDepCash = result ? filterMonth(result.depCash) : [];
+  const fCredits = result ? filterMonth(result.txns.filter(t => t.credit > 0)) : [];
   const onlineTotal = fOnline.reduce((s, t, i) => {
     const origIdx = result ? result.onlineTransfers.indexOf(t) : -1;
     return s + (excluded.has(origIdx) ? 0 : t.credit);
@@ -687,6 +690,7 @@ export default function BankRecon() {
               <button className={`br-tab${activeTab==='depCash'?' active':''}`} onClick={()=>setActiveTab('depCash')}>Cash Deposits<span className="br-tab-count">({fDepCash.length})</span></button>
               <button className={`br-tab${activeTab==='online'?' active':''}`} onClick={()=>setActiveTab('online')}>POS DuitNow<span className="br-tab-count">({fOnline.length})</span></button>
               <button className={`br-tab${activeTab==='posBank'?' active':''}`} onClick={()=>setActiveTab('posBank')}>POS vs Bank</button>
+              <button className={`br-tab${activeTab==='dailyRecon'?' active':''}`} onClick={()=>setActiveTab('dailyRecon')}>Daily Reconcile<span className="br-tab-count">({fCredits.length})</span></button>
             </div>
 
             {activeTab==='toKeyed' && (
@@ -856,6 +860,64 @@ export default function BankRecon() {
                           <tr className="br-total">
                             <td colSpan={4}>Total ({fOnline.filter((_, i) => !excluded.has(result.onlineTransfers.indexOf(fOnline[i]))).length} of {fOnline.length} included)</td>
                             <td className="br-amt">{fmtAmt(onlineTotal)}</td>
+                            <td></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </>);
+                  })()}
+                </div>
+              </div>
+            )}
+
+            {activeTab==='dailyRecon' && (
+              <div className="br-section">
+                <div className="br-body-inner">
+                  {fCredits.length === 0 ? (
+                    <div style={{ fontSize: 12, color: '#71717a' }}>No credit transactions found</div>
+                  ) : (() => {
+                    const drGroups = groupByDate(fCredits);
+                    const checkedCount = fCredits.filter((_, i) => drChecked.has(i)).length;
+                    const grandTotal = fCredits.reduce((s, t) => s + t.credit, 0);
+                    return (<>
+                      <div style={{ fontSize: 11, color: '#71717a', marginBottom: 8 }}>
+                        All incoming (credit) transactions. Tick each one after verifying against the cashier's record.
+                        <span style={{ marginLeft: 12, fontWeight: 600, color: checkedCount === fCredits.length ? '#166534' : '#d97706' }}>
+                          {checkedCount}/{fCredits.length} verified
+                        </span>
+                      </div>
+                      <table className="br-table">
+                        <thead><tr><th style={{ width: 28 }}>✓</th><th>Date</th><th>Description</th><th>Pg</th><th className="br-amt">Amount</th><th className="br-amt">Daily Total</th></tr></thead>
+                        <tbody>
+                          {drGroups.map(g => {
+                            const ck = 'dr_' + g.date;
+                            const isCollapsed = collapsed.has(ck);
+                            const dailyTotal = g.items.reduce((s, {txn}) => s + txn.credit, 0);
+                            const dayChecked = g.items.filter(({idx}) => drChecked.has(idx)).length;
+                            return isCollapsed ? (
+                              <tr key={ck} className="br-dh" onClick={() => toggleCollapse(ck)}>
+                                <td><span style={{ fontSize: 11, color: dayChecked === g.items.length ? '#166534' : '#d97706' }}>{dayChecked}/{g.items.length}</span></td>
+                                <td><span className="br-arrow">▶</span>{g.date}</td>
+                                <td colSpan={2}><span className="br-dh-count">{g.items.length} transactions</span></td>
+                                <td className="br-amt">{fmtAmt(dailyTotal)}</td>
+                                <td className="br-amt br-daily">{fmtAmt(dailyTotal)}</td>
+                              </tr>
+                            ) : (
+                              g.items.map(({txn: t, idx: i}, j) => (
+                                <tr key={i} className={j === 0 ? 'br-dfirst' : ''} style={drChecked.has(i) ? { background: '#f0fdf4' } : {}}>
+                                  <td><input type="checkbox" className="br-check" checked={drChecked.has(i)} onChange={() => setDrChecked(prev => { const next = new Set(prev); if (next.has(i)) next.delete(i); else next.add(i); return next; })} /></td>
+                                  <td style={{ whiteSpace: 'nowrap', cursor: 'pointer' }} onClick={() => toggleCollapse(ck)}>{j === 0 && <span className="br-arrow open">▶</span>}{t.date}</td>
+                                  <td className="br-desc">{shortDesc(t.description)}<div className="br-tip">{t.description.split('\n').map(l => OWN_COMPANY.test(l) ? l.replace(OWN_COMPANY, '').trim() : l).filter(l => l.trim()).join('\n')}</div></td>
+                                  <td className="br-page">p{t.page}</td>
+                                  <td className="br-amt">{fmtAmt(t.credit)}</td>
+                                  <td className="br-amt br-daily">{j === 0 && fmtAmt(dailyTotal)}</td>
+                                </tr>
+                              ))
+                            );
+                          })}
+                          <tr className="br-total">
+                            <td colSpan={4}>Total ({fCredits.length} credits · {checkedCount} verified)</td>
+                            <td className="br-amt">{fmtAmt(grandTotal)}</td>
                             <td></td>
                           </tr>
                         </tbody>
