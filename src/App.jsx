@@ -11,6 +11,7 @@ import BeverageFOC from './BeverageFOC';
 import StatutorySummary from './StatutorySummary';
 import EInvoiceRecon from './EInvoiceRecon';
 import DebtorSummary from './DebtorSummary';
+import DailyReconcile from './DailyReconcile';
 const ExcelCompare = lazy(() => import('./ExcelCompare'));
 import { saveBackup, checkWeeklyDownload, downloadBackup, markBackupDone, checkAndRestore, restoreFromBackup, restoreFromFile } from './backup';
 
@@ -133,6 +134,7 @@ const SECTIONS = [
     { id: 'invoice', label: 'Payment Summary' },
     { id: 'merchant', label: 'POS Merchant Report' },
     { id: 'bankrecon', label: 'Bank Recon' },
+    { id: 'dailyrecon', label: 'Daily Reconcile' },
     { id: 'bevfoc', label: 'Beverage FOC' },
     { id: 'einvoice', label: 'e-Invoice' },
     { id: 'debtorsummary', label: 'Debtor Summary' },
@@ -593,6 +595,7 @@ export default function App() {
         {active === 'epayslip' && (pinUnlocked ? <EmployeePayslip /> : <PinGate onUnlock={() => setPinUnlocked(true)} />)}
         {active === 'merchant' && <MerchantReport />}
         <div style={{display: active === 'bankrecon' ? 'block' : 'none'}}><SafeSection><BankRecon /></SafeSection></div>
+        <div style={{display: active === 'dailyrecon' ? 'block' : 'none'}}><SafeSection><DailyReconcile /></SafeSection></div>
         {active === 'attendance' && <style>{'@page{margin:6mm}'}</style>}
         <div style={{display: active === 'attendance' ? 'block' : 'none'}}><SafeSection><Attendance /></SafeSection></div>
         {active === 'bevfoc' && <BeverageFOC />}
