@@ -357,17 +357,17 @@ export default function DailyReconcile() {
 
   const reconChecked = reconRows.filter(r => checked.has(r.key)).length;
 
-  const uploadBox = (type, isDragging, setDrag, ref, icon, label, hint) => (
+  const uploadBox = (type, isDragging, setDrag, ref, icon, label, hint, done) => (
     <div
-      className={`dr-upload${isDragging ? ' drag' : ''}`}
+      className={`dr-upload${isDragging ? ' drag' : ''}${done ? ' done' : ''}`}
       onClick={() => ref.current?.click()}
       onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
       onDragLeave={() => setDrag(false)}
       onDrop={handleDrop(type)}
     >
-      <div className="dr-icon">{icon}</div>
-      <div className="dr-label">{label}</div>
-      <div className="dr-hint">{hint}</div>
+      <div className="dr-icon">{done ? '✅' : icon}</div>
+      <div className="dr-label">{done ? `${label} uploaded` : label}</div>
+      <div className="dr-hint">{done ? 'Click to re-upload' : hint}</div>
     </div>
   );
 
@@ -395,13 +395,13 @@ export default function DailyReconcile() {
       </div>
       <div className="dr-body">
         {/* Upload areas */}
-        {!credits && (
+        {(!credits || !sysEntries) && (
           <div className="dr-dual-upload">
             <div className="dr-upload-col">
-              {uploadBox('bank', draggingBank, setDraggingBank, bankRef, '🏦', 'Bank Statement', 'PBB daily statement PDF')}
+              {uploadBox('bank', draggingBank, setDraggingBank, bankRef, '🏦', 'Bank Statement', 'PBB daily statement PDF', !!credits)}
             </div>
             <div className="dr-upload-col">
-              {uploadBox('sys', draggingSys, setDraggingSys, sysRef, '📊', 'System Report', 'DuitNow Reconciliation Report PDF')}
+              {uploadBox('sys', draggingSys, setDraggingSys, sysRef, '📊', 'System Report', 'DuitNow Reconciliation Report PDF', !!sysEntries)}
             </div>
           </div>
         )}
@@ -564,6 +564,7 @@ const CSS = `
 .dr-upload{border:2px dashed #d4d4d8;border-radius:8px;padding:32px;text-align:center;cursor:pointer;transition:all .15s}
 .dr-upload:hover{border-color:#2563eb;background:#eff6ff}
 .dr-upload.drag{border-color:#2563eb;background:#eff6ff}
+.dr-upload.done{border-color:#059669;background:#f0fdf4;border-style:solid}
 .dr-icon{font-size:32px;margin-bottom:8px}
 .dr-label{font-size:13px;font-weight:600;color:#18181b}
 .dr-hint{font-size:11px;color:#a1a1aa;margin-top:4px}
