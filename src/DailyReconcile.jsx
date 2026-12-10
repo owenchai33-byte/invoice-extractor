@@ -385,7 +385,7 @@ export default function DailyReconcile() {
         </div>}
       </div>
       <div className="dr-print-header">
-        <h2>DAILY RECONCILE REPORT</h2>
+        <h2>POS DAILY DUITNOW RECONCILIATION REPORT</h2>
         {hasRecon && <div>🏦 Bank: {dates.join(', ')} · 📊 System: {sysDates.join(', ')}</div>}
         {credits && !sysEntries && <div>🏦 Bank Date: {activeDate}</div>}
         {hasRecon && <div>✅ {recon.matched.length} matched · 🏦 {recon.bankOnly.length} bank only · 📊 {recon.sysOnly.length} system only</div>}
