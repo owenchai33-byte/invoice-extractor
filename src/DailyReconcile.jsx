@@ -215,7 +215,7 @@ export default function DailyReconcile() {
     }
     return null;
   });
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(saved.current?.filter || 'all');
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
   const [draggingBank, setDraggingBank] = useState(false);
@@ -226,10 +226,10 @@ export default function DailyReconcile() {
   useEffect(() => {
     if (credits) {
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, sysEntries, checked: [...checked] }));
+        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, sysEntries, checked: [...checked], filter }));
       } catch {}
     }
-  }, [credits, sysEntries, checked]);
+  }, [credits, sysEntries, checked, filter]);
 
   const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -252,9 +252,11 @@ export default function DailyReconcile() {
         setError('No credit transactions found in this PDF.');
       } else {
         setCredits(all);
-        setChecked(new Set(all.map((_, i) => 'b' + i)));
+        const newChecked = new Set(all.map((_, i) => 'b' + i));
+        setChecked(newChecked);
         const dates = [...new Set(all.map(t => t.date))];
         setSelectedDate(dates[0] || null);
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits: all, sysEntries, checked: [...newChecked] })); } catch {}
       }
     } catch (err) {
       setError('Could not read bank PDF: ' + (err.message || 'unknown error'));
@@ -278,14 +280,13 @@ export default function DailyReconcile() {
       } else {
         setSysEntries(all);
         setFilter('all');
-        setChecked(prev => {
-          const keys = new Set();
-          const r = reconcile(credits, all);
-          r.matched.forEach(m => keys.add('m' + m.bankIdx));
-          r.bankOnly.forEach(bi => keys.add('b' + bi));
-          r.sysOnly.forEach(si => keys.add('s' + si));
-          return keys;
-        });
+        const r = reconcile(credits, all);
+        const keys = new Set();
+        r.matched.forEach(m => keys.add('m' + m.bankIdx));
+        r.bankOnly.forEach(bi => keys.add('b' + bi));
+        r.sysOnly.forEach(si => keys.add('s' + si));
+        setChecked(keys);
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, sysEntries: all, checked: [...keys] })); } catch {}
       }
     } catch (err) {
       setError('Could not read system report: ' + (err.message || 'unknown error'));
