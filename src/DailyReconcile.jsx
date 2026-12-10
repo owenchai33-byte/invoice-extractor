@@ -4,9 +4,9 @@ import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
-const LS_KEY = 'dr_saved';
-const LS_SYS = 'dr_sys';
-const DR_VER = 2;
+const LS_BANK = 'dr_bank_v3';
+const LS_SYS = 'dr_sys_v3';
+const LS_STATE = 'dr_state_v3';
 
 async function parseBankCredits(arrayBuffer) {
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
@@ -193,19 +193,14 @@ function reconcile(bankCredits, sysEntries) {
 
 function loadSaved() {
   try {
-    const s = localStorage.getItem(LS_KEY);
-    if (s) {
-      const d = JSON.parse(s);
-      if (d && d.v === DR_VER && d.credits) {
-        if (!d.sysEntries) {
-          try {
-            const ss = localStorage.getItem(LS_SYS);
-            if (ss) d.sysEntries = JSON.parse(ss);
-          } catch {}
-        }
-        return d;
-      }
-    }
+    const result = {};
+    const b = localStorage.getItem(LS_BANK);
+    if (b) result.credits = JSON.parse(b);
+    const s = localStorage.getItem(LS_SYS);
+    if (s) result.sysEntries = JSON.parse(s);
+    const st = localStorage.getItem(LS_STATE);
+    if (st) { const d = JSON.parse(st); result.checked = d.checked; result.filter = d.filter; }
+    if (result.credits) return result;
   } catch {}
   return null;
 }
@@ -234,12 +229,19 @@ export default function DailyReconcile() {
 
   useEffect(() => {
     if (credits) {
-      try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, sysEntries, checked: [...checked], filter }));
-        if (sysEntries) localStorage.setItem(LS_SYS, JSON.stringify(sysEntries));
-      } catch {}
+      try { localStorage.setItem(LS_BANK, JSON.stringify(credits)); } catch {}
     }
-  }, [credits, sysEntries, checked, filter]);
+  }, [credits]);
+
+  useEffect(() => {
+    if (sysEntries) {
+      try { localStorage.setItem(LS_SYS, JSON.stringify(sysEntries)); } catch {}
+    }
+  }, [sysEntries]);
+
+  useEffect(() => {
+    try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checked], filter })); } catch {}
+  }, [checked, filter]);
 
   const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -266,7 +268,6 @@ export default function DailyReconcile() {
         setChecked(newChecked);
         const dates = [...new Set(all.map(t => t.date))];
         setSelectedDate(dates[0] || null);
-        try { localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits: all, sysEntries, checked: [...newChecked] })); } catch {}
       }
     } catch (err) {
       setError('Could not read bank PDF: ' + (err.message || 'unknown error'));
@@ -296,10 +297,6 @@ export default function DailyReconcile() {
         r.bankOnly.forEach(bi => keys.add('b' + bi));
         r.sysOnly.forEach(si => keys.add('s' + si));
         setChecked(keys);
-        try {
-          localStorage.setItem(LS_KEY, JSON.stringify({ v: DR_VER, credits, sysEntries: all, checked: [...keys], filter: 'all' }));
-          localStorage.setItem(LS_SYS, JSON.stringify(all));
-        } catch {}
       }
     } catch (err) {
       setError('Could not read system report: ' + (err.message || 'unknown error'));
@@ -315,8 +312,9 @@ export default function DailyReconcile() {
   };
 
   const clearAll = () => {
-    localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(LS_BANK);
     localStorage.removeItem(LS_SYS);
+    localStorage.removeItem(LS_STATE);
     setCredits(null);
     setSysEntries(null);
     setChecked(new Set());
