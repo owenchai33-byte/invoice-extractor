@@ -315,6 +315,7 @@ export default function DailyReconcile() {
   const recon = hasRecon ? reconcile(credits, sysEntries) : null;
 
   const dates = credits ? [...new Set(credits.map(t => t.date))] : [];
+  const sysDates = sysEntries ? [...new Set(sysEntries.map(e => e.date))] : [];
   const activeDate = selectedDate || (dates.length > 0 ? dates[0] : null);
 
   // Manual mode: bank only, no system report
@@ -367,9 +368,11 @@ export default function DailyReconcile() {
       </div>
       <div className="dr-print-header">
         <h2>DAILY RECONCILE REPORT</h2>
-        <div>Printed: {new Date().toLocaleDateString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+        {hasRecon && <div>🏦 Bank: {dates.join(', ')} · 📊 System: {sysDates.join(', ')}</div>}
+        {credits && !sysEntries && <div>🏦 Bank Date: {activeDate}</div>}
         {hasRecon && <div>✅ {recon.matched.length} matched · 🏦 {recon.bankOnly.length} bank only · 📊 {recon.sysOnly.length} system only</div>}
-        {credits && !sysEntries && <div>Date: {activeDate} · {manualChecked}/{filtered.length} verified</div>}
+        {credits && !sysEntries && <div>{manualChecked}/{filtered.length} verified</div>}
+        <div style={{ fontSize: 8, color: '#71717a' }}>Printed: {new Date().toLocaleDateString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
       </div>
       <div className="dr-body">
         {/* Upload areas */}
@@ -399,7 +402,7 @@ export default function DailyReconcile() {
           <>
             <div className="dr-summary">
               <div style={{ fontSize: 12, color: '#15803d' }}>
-                <strong style={{ color: '#166534' }}>Bank parsed</strong> — {filtered.length} credits for {activeDate || '—'}
+                <strong style={{ color: '#166534' }}>🏦 Bank: {activeDate || '—'}</strong> — {filtered.length} credits
                 <span style={{ marginLeft: 12, fontWeight: 700, color: manualChecked === filtered.length ? '#166534' : '#d97706' }}>
                   {manualChecked}/{filtered.length} verified
                 </span>
@@ -460,7 +463,7 @@ export default function DailyReconcile() {
               <div className={`dr-recon-stat sys-only${recon.sysOnly.length > 0 ? ' alert' : ''}`}>📊 {recon.sysOnly.length} system only</div>
               <div style={{ flex: 1 }}></div>
               <div style={{ fontSize: 11, color: '#71717a' }}>
-                Bank: {fmtAmt(credits.reduce((s, c) => s + c.credit, 0))} · System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}
+                🏦 {dates.join(', ')} · Bank: {fmtAmt(credits.reduce((s, c) => s + c.credit, 0))} | 📊 {sysDates.join(', ')} · System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}
               </div>
               <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>New Bank</button>
               <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>New System</button>
