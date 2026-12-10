@@ -587,27 +587,25 @@ const CSS = `
 .dr-print-header{display:none}
 .dr-tick{display:none}
 @media print{
-.dr-root{background:#fff!important;height:auto!important;overflow:visible!important}
-.dr-bar{position:static!important;border:none!important;height:auto!important;padding:0!important;display:none!important}
-.dr-print-header{display:block!important;text-align:center;padding:16px 0 8px;border-bottom:2px solid #18181b;margin-bottom:16px}
-.dr-print-header h2{font-size:16px;margin:0 0 4px;letter-spacing:.05em}
-.dr-print-header div{font-size:11px;color:#3f3f46;margin:2px 0}
+.dr-root{background:#fff!important;height:auto!important;overflow:visible!important;transform:scale(0.78);transform-origin:top left;width:128%}
+.dr-bar{display:none!important}
+.dr-print-header{display:block!important;text-align:center;padding:4px 0;border-bottom:1px solid #18181b;margin-bottom:6px}
+.dr-print-header h2{font-size:13px;margin:0 0 2px;letter-spacing:.05em}
+.dr-print-header div{font-size:9px;color:#3f3f46;margin:1px 0}
 .dr-body{padding:0!important;overflow:visible!important}
-.dr-summary,.dr-recon-summary{border:none!important;background:none!important;padding:4px 0!important;margin-bottom:8px!important}
+.dr-summary,.dr-recon-summary{border:none!important;background:none!important;padding:2px 0!important;margin-bottom:4px!important;font-size:9px!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
-.dr-tick{display:inline!important;font-weight:700;color:#166534;font-size:14px}
+.dr-tick{display:inline!important;font-weight:700;color:#166534;font-size:10px}
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
 .dr-section{border:1px solid #000!important;border-radius:0!important}
-.dr-table{font-size:11px!important}
-.dr-table th{padding:4px 6px!important;border-bottom:1px solid #000!important;font-size:10px!important}
-.dr-table td{padding:4px 6px!important;border-bottom:1px solid #ccc!important}
+.dr-table{font-size:9px!important}
+.dr-table th{padding:2px 4px!important;border-bottom:1px solid #000!important;font-size:8px!important}
+.dr-table td{padding:2px 4px!important;border-bottom:1px solid #ccc!important;line-height:1.2!important}
 .dr-name{max-width:none!important;white-space:normal!important;overflow:visible!important}
 .dr-tip{display:none!important}
-.dr-ticked-total{background:#e0e7ff!important}
-.dr-ticked-total td{border-top:1px solid #000!important}
-.dr-total{background:#f0fdf4!important}
-.dr-total td{border-top:2px solid #000!important}
+.dr-total{background:#f0fdf4!important;font-size:10px!important}
+.dr-total td{border-top:2px solid #000!important;padding:3px 4px!important}
 .dr-checked{background:#f0fdf4!important}
 .dr-row-bankOnly td{background:#fefce8!important}
 .dr-row-sysOnly td{background:#fef2f2!important}
