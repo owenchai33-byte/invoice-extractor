@@ -424,7 +424,7 @@ export default function DailyReconcile() {
                 </tr></thead>
                 <tbody>
                   {filteredWithIdx.map(({ txn: t, idx: i }, j) => (
-                    <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : ''}>
+                    <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : 'dr-unticked'}>
                       <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">{checked.has('b' + i) ? '✓' : ''}</span></td>
                       <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
                       <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
@@ -488,7 +488,7 @@ export default function DailyReconcile() {
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
                     const icon = r.type === 'matched' ? '✅' : r.type === 'bankOnly' ? '🏦' : '📊';
                     return (
-                      <tr key={r.key} className={`dr-row-${r.type}${checked.has(r.key) ? ' dr-checked' : ''}`}>
+                      <tr key={r.key} className={`dr-row-${r.type}${checked.has(r.key) ? ' dr-checked' : ' dr-unticked'}`}>
                         <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">{checked.has(r.key) ? '✓' : ''}</span></td>
                         <td style={{ fontSize: 11 }}>{icon}</td>
                         <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
@@ -596,6 +596,8 @@ const CSS = `
 .dr-summary,.dr-recon-summary{border:none!important;background:none!important;padding:4px 0!important;margin-bottom:8px!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
 .dr-tick{display:inline!important;font-weight:700;color:#166534;font-size:14px}
+.dr-unticked{display:none!important}
+.dr-ticked-total{display:none!important}
 .dr-section{border:1px solid #000!important;border-radius:0!important}
 .dr-table{font-size:11px!important}
 .dr-table th{padding:4px 6px!important;border-bottom:1px solid #000!important;font-size:10px!important}
