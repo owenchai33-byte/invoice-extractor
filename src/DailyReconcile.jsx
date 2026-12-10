@@ -264,8 +264,10 @@ export default function DailyReconcile() {
         setError('No credit transactions found in this PDF.');
       } else {
         setCredits(all);
+        try { localStorage.setItem(LS_BANK, JSON.stringify(all)); } catch {}
         const newChecked = new Set(all.map((_, i) => 'b' + i));
         setChecked(newChecked);
+        try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...newChecked], filter })); } catch {}
         const dates = [...new Set(all.map(t => t.date))];
         setSelectedDate(dates[0] || null);
       }
@@ -290,6 +292,7 @@ export default function DailyReconcile() {
         setError('No DuitNow entries found in this PDF.');
       } else {
         setSysEntries(all);
+        try { localStorage.setItem(LS_SYS, JSON.stringify(all)); } catch {}
         setFilter('all');
         const r = reconcile(credits, all);
         const keys = new Set();
@@ -297,6 +300,7 @@ export default function DailyReconcile() {
         r.bankOnly.forEach(bi => keys.add('b' + bi));
         r.sysOnly.forEach(si => keys.add('s' + si));
         setChecked(keys);
+        try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...keys], filter: 'all' })); } catch {}
       }
     } catch (err) {
       setError('Could not read system report: ' + (err.message || 'unknown error'));
