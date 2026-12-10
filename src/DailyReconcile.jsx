@@ -385,6 +385,7 @@ export default function DailyReconcile() {
         {hasRecon && <div>🏦 Bank: {dates.join(', ')} · 📊 System: {sysDates.join(', ')}</div>}
         {credits && !sysEntries && <div>🏦 Bank Date: {activeDate}</div>}
         {hasRecon && <div>✅ {recon.matched.length} matched · 🏦 {recon.bankOnly.length} bank only · 📊 {recon.sysOnly.length} system only</div>}
+        {hasRecon && <div>🏦 Matched: {fmtAmt(recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0))} · 📊 System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}</div>}
         {credits && !sysEntries && <div>{manualChecked}/{filtered.length} verified</div>}
         <div style={{ fontSize: 8, color: '#71717a' }}>Printed: {new Date().toLocaleDateString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
       </div>
@@ -476,9 +477,18 @@ export default function DailyReconcile() {
               <div className="dr-recon-stat bank-only">🏦 {recon.bankOnly.length} bank only</div>
               <div className={`dr-recon-stat sys-only${recon.sysOnly.length > 0 ? ' alert' : ''}`}>📊 {recon.sysOnly.length} system only</div>
               <div style={{ flex: 1 }}></div>
-              <div style={{ fontSize: 11, color: '#71717a' }}>
-                🏦 {dates.join(', ')} · Bank: {fmtAmt(credits.reduce((s, c) => s + c.credit, 0))} | 📊 {sysDates.join(', ')} · System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}
-              </div>
+              {(() => {
+                const matchedBankTotal = recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0);
+                const sysTotal = sysEntries.reduce((s, e) => s + e.amount, 0);
+                const tallied = Math.abs(matchedBankTotal - sysTotal) < 0.01;
+                return (
+                  <div style={{ fontSize: 11, color: '#71717a' }}>
+                    🏦 {dates.join(', ')} · Matched: <span style={{ fontWeight: 700, color: tallied ? '#166534' : '#dc2626' }}>{fmtAmt(matchedBankTotal)}</span>
+                    {' | '}📊 {sysDates.join(', ')} · System: <span style={{ fontWeight: 700, color: tallied ? '#166534' : '#dc2626' }}>{fmtAmt(sysTotal)}</span>
+                    {tallied && <span style={{ marginLeft: 8, color: '#166534' }}>✅ Tallied</span>}
+                  </div>
+                );
+              })()}
               <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>New Bank</button>
               <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>New System</button>
             </div>
