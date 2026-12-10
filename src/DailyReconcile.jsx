@@ -375,8 +375,10 @@ export default function DailyReconcile() {
         <span style={{ fontSize: 11, color: '#a1a1aa', fontWeight: 400 }}>
           {hasRecon ? 'Bank vs System · Auto-matched by amount' : 'Upload daily bank statement · Verify credits'}
         </span>
-        {credits && <button className="dr-print" onClick={() => window.print()}>Print Report</button>}
-        {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
+        {credits && <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+          <button className="dr-print" onClick={() => window.print()}>Print Report</button>
+          <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>
+        </div>}
       </div>
       <div className="dr-print-header">
         <h2>DAILY RECONCILE REPORT</h2>
