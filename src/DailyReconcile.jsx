@@ -443,7 +443,7 @@ export default function DailyReconcile() {
             <div className="dr-section">
               <table className="dr-table">
                 <thead><tr>
-                  <th style={{ width: 32 }}>✓</th><th>#</th><th>From</th><th>Pg</th><th className="dr-amt">Amount (RM)</th>
+                  <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = filteredWithIdx.map(({ idx }) => 'b' + idx); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th><th>#</th><th>From</th><th>Pg</th><th className="dr-amt">Amount (RM)</th>
                 </tr></thead>
                 <tbody>
                   {filteredWithIdx.map(({ txn: t, idx: i }, j) => (
@@ -507,7 +507,7 @@ export default function DailyReconcile() {
             <div className="dr-section">
               <table className="dr-table">
                 <thead><tr>
-                  <th style={{ width: 32 }}>✓</th>
+                  <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = reconRows.map(r => r.key); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th>
                   <th>From</th>
                   <th className="dr-amt">Bank (RM)</th>
                   <th>Doc No</th>
@@ -597,6 +597,8 @@ const CSS = `
 .dr-total{font-weight:700;background:#f0fdf4;font-size:14px}
 .dr-total td{padding:10px;border-top:2px solid #15803d}
 .dr-check{width:16px;height:16px;cursor:pointer;accent-color:#059669}
+.dr-tick-all{background:none;border:1px solid #d4d4d8;border-radius:4px;width:24px;height:24px;cursor:pointer;font-size:12px;font-weight:700;color:#059669;padding:0;line-height:1}
+.dr-tick-all:hover{background:#f0fdf4;border-color:#059669}
 .dr-checked{}
 .dr-row-matched{}
 .dr-row-bankOnly td{background:#fefce8}
