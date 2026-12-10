@@ -593,8 +593,7 @@ const CSS = `
 .dr-total{font-weight:700;background:#f0fdf4;font-size:14px}
 .dr-total td{padding:10px;border-top:2px solid #15803d}
 .dr-check{width:16px;height:16px;cursor:pointer;accent-color:#059669}
-.dr-checked{background:#f0fdf4}
-.dr-checked td{color:#166534}
+.dr-checked{}
 .dr-row-matched{}
 .dr-row-bankOnly td{background:#fefce8}
 .dr-row-sysOnly td{background:#fef2f2}
