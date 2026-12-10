@@ -583,8 +583,7 @@ const CSS = `
 .dr-section{border:1px solid #e4e4e7;border-radius:8px;overflow:hidden}
 .dr-table{width:100%;border-collapse:collapse;font-size:13px}
 .dr-table th{text-align:left;padding:8px 10px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap;font-size:12px}
-.dr-table td{padding:8px 10px;border-bottom:1px solid #e4e4e7;vertical-align:top}
-.dr-table tr:last-child td{border-bottom:none}
+.dr-table td{padding:8px 10px;border-bottom:1px solid #d4d4d8;vertical-align:top}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
