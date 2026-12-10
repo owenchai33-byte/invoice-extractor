@@ -616,19 +616,16 @@ const CSS = `
 .dr-tick{display:inline!important;font-weight:700;color:#166534;font-size:9px}
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
-.dr-section{border:1px solid #000!important;border-radius:0!important}
-.dr-table{font-size:10px!important;table-layout:fixed!important;width:100%!important}
-.dr-table th{padding:4px 6px!important;border-bottom:2px solid #000!important;font-size:9px!important;font-weight:800!important}
-.dr-table td{padding:3px 6px!important;border-bottom:1px solid #ddd!important;line-height:1.3!important}
-.dr-table th:first-child,.dr-table td:first-child{width:20px!important}
-.dr-table th:nth-child(2),.dr-table td:nth-child(2){width:20px!important}
-.dr-table th:nth-child(4),.dr-table td:nth-child(4){width:80px!important;text-align:right!important}
-.dr-table th:nth-child(5),.dr-table td:nth-child(5){width:85px!important}
-.dr-table th:nth-child(6),.dr-table td:nth-child(6){width:80px!important;text-align:right!important}
-.dr-name{max-width:none!important;white-space:normal!important;overflow:visible!important}
+.dr-section{border:1px solid #000!important;border-radius:0!important;overflow:visible!important}
+.dr-table{font-size:11px!important;width:100%!important;border-collapse:collapse!important}
+.dr-table th{padding:4px 8px!important;border:1px solid #000!important;font-size:10px!important;font-weight:800!important}
+.dr-table td{padding:3px 8px!important;border:1px solid #ddd!important;line-height:1.4!important}
+.dr-table th:first-child,.dr-table td:first-child{width:16px!important;text-align:center!important}
+.dr-table th:nth-child(2),.dr-table td:nth-child(2){width:16px!important;text-align:center!important}
+.dr-name{max-width:240px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .dr-tip{display:none!important}
-.dr-total{background:#f0fdf4!important;font-size:11px!important}
-.dr-total td{border-top:2px solid #000!important;padding:4px 6px!important}
+.dr-total{background:#f0fdf4!important;font-size:12px!important}
+.dr-total td{border-top:2px solid #000!important;border-bottom:1px solid #000!important;padding:5px 8px!important}
 .dr-checked{background:none!important}
 .dr-checked td{color:inherit!important}
 .dr-row-bankOnly td{background:#fefce8!important}
