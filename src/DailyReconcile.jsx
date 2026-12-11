@@ -561,16 +561,18 @@ export default function DailyReconcile() {
                     <td></td>
                     <td className="dr-amt">{fmtAmt(recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0))}</td>
                   </tr>
-                  {reconChecked > 0 && (() => {
+                  {(() => {
                     const bankT = recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0);
                     const sysT = recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0);
                     const diff = bankT - sysT;
-                    const label = Math.abs(diff) < 0.005 ? 'Exact Match' : diff > 0 ? 'Bank Over' : 'Bank Short';
-                    const color = Math.abs(diff) < 0.005 ? '#166534' : '#dc2626';
+                    const isMatch = Math.abs(diff) < 0.005;
+                    const label = isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Bank Over' : '⬇️ Bank Short';
+                    const bg = isMatch ? '#f0fdf4' : '#fef2f2';
+                    const color = isMatch ? '#166534' : '#dc2626';
                     return (
-                      <tr className="dr-variance">
-                        <td colSpan={3} style={{ fontWeight: 700, color }}>{label}</td>
-                        <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color }}>{Math.abs(diff) < 0.005 ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                      <tr className="dr-variance" style={{ background: bg }}>
+                        <td colSpan={3} style={{ fontWeight: 700, color, fontSize: 14 }}>{label}</td>
+                        <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color, fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
                       </tr>
                     );
                   })()}
