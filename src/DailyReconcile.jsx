@@ -599,7 +599,7 @@ const CSS = `
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dr-center{text-align:center}
 .dr-count-col{text-align:center;color:#71717a;font-size:11px;width:28px}
-.dr-eq-col{width:18%}
+.dr-eq-col{width:15%}
 .dr-col-total{font-size:11px;font-weight:600;color:#166534;margin-top:2px}
 .dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
