@@ -513,9 +513,9 @@ export default function DailyReconcile() {
                   <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = reconRows.map(r => r.key); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th>
                   <th className="dr-count-col">#</th>
                   <th>Payer</th>
-                  <th className="dr-amt">Bank (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</div></th>
-                  <th className="dr-center">Doc No</th>
-                  <th className="dr-amt">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
+                  <th className="dr-amt dr-eq-col">Bank (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</div></th>
+                  <th className="dr-center dr-eq-col">Doc No</th>
+                  <th className="dr-amt dr-eq-col">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
                 </tr></thead>
                 <tbody>
                   {reconRows.map((r, j) => {
@@ -526,9 +526,9 @@ export default function DailyReconcile() {
                         <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
                         <td className="dr-count-col">{j + 1}</td>
                         <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
-                        <td className="dr-amt">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        <td className="dr-center" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
-                        <td className="dr-amt">{sys ? fmtAmt(sys.amount) : '—'}</td>
+                        <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
+                        <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
+                        <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                       </tr>
                     );
                   })}
@@ -599,6 +599,7 @@ const CSS = `
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dr-center{text-align:center}
 .dr-count-col{text-align:center;color:#71717a;font-size:11px;width:28px}
+.dr-eq-col{width:18%}
 .dr-col-total{font-size:11px;font-weight:600;color:#166534;margin-top:2px}
 .dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
