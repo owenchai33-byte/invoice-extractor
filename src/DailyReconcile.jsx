@@ -551,6 +551,19 @@ export default function DailyReconcile() {
                     <td></td>
                     <td className="dr-amt">{fmtAmt(recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0))}</td>
                   </tr>
+                  {reconChecked > 0 && (() => {
+                    const bankT = recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0);
+                    const sysT = recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0);
+                    const diff = bankT - sysT;
+                    const label = Math.abs(diff) < 0.005 ? 'Exact Match' : diff > 0 ? 'Bank Over' : 'Bank Short';
+                    const color = Math.abs(diff) < 0.005 ? '#166534' : '#dc2626';
+                    return (
+                      <tr className="dr-variance">
+                        <td colSpan={3} style={{ fontWeight: 700, color }}>{label}</td>
+                        <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color }}>{Math.abs(diff) < 0.005 ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                      </tr>
+                    );
+                  })()}
                 </tbody>
               </table>
             </div>
@@ -607,6 +620,7 @@ const CSS = `
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
 .dr-total{font-weight:700;background:#f0fdf4;font-size:14px}
 .dr-total td{padding:10px;border-top:2px solid #15803d}
+.dr-variance td{padding:8px 10px;font-size:13px;border-top:1px dashed #d4d4d8}
 .dr-check{width:16px;height:16px;cursor:pointer;accent-color:#059669}
 .dr-tick-all{background:none;border:1px solid #d4d4d8;border-radius:4px;width:24px;height:24px;cursor:pointer;font-size:12px;font-weight:700;color:#059669;padding:0;line-height:1}
 .dr-tick-all:hover{background:#f0fdf4;border-color:#059669}
@@ -650,6 +664,7 @@ const CSS = `
 .dr-tip{display:none!important}
 .dr-total{background:#f0fdf4!important;font-size:12.2px!important}
 .dr-total td{border-top:2px solid #999!important;border:1px solid #999!important;padding:3px 6px!important}
+.dr-variance td{border:1px solid #999!important;padding:3px 6px!important;font-size:12.2px!important}
 .dr-checked{background:none!important}
 .dr-checked td{color:inherit!important}
 .dr-row-bankOnly td{background:#fefce8!important}
