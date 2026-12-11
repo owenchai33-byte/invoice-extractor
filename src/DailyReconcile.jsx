@@ -514,7 +514,6 @@ export default function DailyReconcile() {
             </div>
             {filter !== 'debtor' && (
               <div className="dr-sub-tabs">
-                <button className={`dr-sub-tab${filter === 'all' ? ' active' : ''}`} onClick={() => setFilter('all')}>All {credits.length + recon.sysOnly.length}</button>
                 <button className={`dr-sub-tab${filter === 'matched' ? ' active' : ''}`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
                 <button className={`dr-sub-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
                 <button className={`dr-sub-tab${filter === 'sysOnly' ? ' active' : ''}${recon.sysOnly.length > 0 ? ' warn' : ''}`} onClick={() => setFilter('sysOnly')}>System Only {recon.sysOnly.length}</button>
