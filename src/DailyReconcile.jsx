@@ -451,7 +451,7 @@ export default function DailyReconcile() {
                 <tbody>
                   {filteredWithIdx.map(({ txn: t, idx: i }, j) => (
                     <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : 'dr-unticked'}>
-                      <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">{checked.has('b' + i) ? `✓${j + 1}` : ''}</span></td>
+                      <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">✓</span></td>
                       <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
                       <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
                       <td className="dr-page">p{t.page}</td>
@@ -511,6 +511,7 @@ export default function DailyReconcile() {
               <table className="dr-table">
                 <thead><tr>
                   <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = reconRows.map(r => r.key); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th>
+                  <th className="dr-count-col">#</th>
                   <th>Payer</th>
                   <th className="dr-amt">Bank (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</div></th>
                   <th className="dr-center">Doc No</th>
@@ -522,7 +523,8 @@ export default function DailyReconcile() {
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
                     return (
                       <tr key={r.key} className={`dr-row-${r.type}${checked.has(r.key) ? ' dr-checked' : ' dr-unticked'}`}>
-                        <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">{checked.has(r.key) ? `✓${j + 1}` : ''}</span></td>
+                        <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
+                        <td className="dr-count-col">{j + 1}</td>
                         <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         <td className="dr-center" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
@@ -531,18 +533,18 @@ export default function DailyReconcile() {
                     );
                   })}
                   {reconRows.length === 0 && (
-                    <tr><td colSpan={5} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
+                    <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
                   )}
                   {reconChecked > 0 && (
                     <tr className="dr-ticked-total">
-                      <td colSpan={2}>Ticked ({reconChecked})</td>
+                      <td colSpan={3}>Ticked ({reconChecked})</td>
                       <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
                       <td></td>
                       <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</td>
                     </tr>
                   )}
                   <tr className="dr-total">
-                    <td colSpan={2}>Showing {reconRows.length} entries · {reconChecked} verified</td>
+                    <td colSpan={3}>Showing {reconRows.length} entries · {reconChecked} verified</td>
                     <td className="dr-amt">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
                     <td></td>
                     <td className="dr-amt">{fmtAmt(reconRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</td>
@@ -596,6 +598,7 @@ const CSS = `
 .dr-table td{padding:8px 10px;border-bottom:1px solid #d4d4d8;vertical-align:top}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dr-center{text-align:center}
+.dr-count-col{text-align:center;color:#71717a;font-size:11px;width:28px}
 .dr-col-total{font-size:11px;font-weight:600;color:#166534;margin-top:2px}
 .dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
