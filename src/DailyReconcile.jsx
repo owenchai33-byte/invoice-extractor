@@ -205,6 +205,12 @@ function loadSaved() {
 
 const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
 
+function extractRef(desc) {
+  const full = desc.replace(/\n/g, ' ');
+  const noMatch = full.match(/NO:(\S+)/i);
+  return noMatch ? noMatch[1] : '';
+}
+
 export default function DailyReconcile() {
   const saved = useRef(loadSaved());
   const [credits, setCredits] = useState(saved.current?.credits || null);
@@ -222,6 +228,8 @@ export default function DailyReconcile() {
   const [error, setError] = useState('');
   const [draggingBank, setDraggingBank] = useState(false);
   const [draggingSys, setDraggingSys] = useState(false);
+  const [debtorChecked, setDebtorChecked] = useState(() => new Set());
+  const [debtorPrintMode, setDebtorPrintMode] = useState(false);
   const bankRef = useRef(null);
   const sysRef = useRef(null);
 
@@ -376,7 +384,7 @@ export default function DailyReconcile() {
   );
 
   return (
-    <div className="dr-root">
+    <div className={`dr-root${debtorPrintMode ? ' dr-voucher-print-mode' : ''}`}>
       <style>{CSS}</style>
       <div className="dr-bar">
         <h1>POS DUITNOW RECONCILE</h1>
@@ -505,8 +513,10 @@ export default function DailyReconcile() {
               <button className={`dr-tab${filter === 'matched' ? ' active' : ''} done`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
               <button className={`dr-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
               <button className={`dr-tab${filter === 'sysOnly' ? ' active' : ''}${recon.sysOnly.length > 0 ? ' warn' : ''}`} onClick={() => setFilter('sysOnly')}>System Only {recon.sysOnly.length}</button>
+              {recon.bankOnly.length > 0 && <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>Debtor Payment {recon.bankOnly.length}</button>}
             </div>
 
+            {filter !== 'debtor' && (
             <div className="dr-section">
               <table className="dr-table">
                 <thead><tr>
@@ -567,6 +577,84 @@ export default function DailyReconcile() {
                 </tbody>
               </table>
             </div>
+            )}
+
+            {filter === 'debtor' && (() => {
+              const debtorRows = recon.bankOnly.map(bi => ({ idx: bi, bank: credits[bi], key: 'db' + bi }));
+              const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
+              const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+              const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
+              const grouped = new Map();
+              tickedDebtors.forEach(d => {
+                const name = shortName(d.bank.description);
+                if (!grouped.has(name)) grouped.set(name, []);
+                grouped.get(name).push(d);
+              });
+              return (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <span style={{ fontSize: 13, color: '#71717a' }}>Select debtor payments to generate receipt vouchers</span>
+                    {debtorTickedCount > 0 && <button className="dr-print" onClick={() => { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); }}>Print Vouchers ({debtorTickedCount})</button>}
+                  </div>
+                  <div className="dr-section">
+                    <table className="dr-table">
+                      <thead><tr>
+                        <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = debtorRows.map(d => d.key); const allTicked = allKeys.every(k => debtorChecked.has(k)); setDebtorChecked(allTicked ? new Set() : new Set(allKeys)); }}>✓</button></th>
+                        <th className="dr-count-col">#</th>
+                        <th>Payer</th>
+                        <th>Date</th>
+                        <th>Ref No</th>
+                        <th className="dr-amt">Amount (RM)</th>
+                      </tr></thead>
+                      <tbody>
+                        {debtorRows.map((d, j) => {
+                          const isTicked = debtorChecked.has(d.key);
+                          return (
+                            <tr key={d.key} className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
+                              <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleDebtor(d.key)} /></td>
+                              <td className="dr-count-col">{j + 1}</td>
+                              <td className="dr-name">{shortName(d.bank.description)}{<div className="dr-tip">{d.bank.description}</div>}</td>
+                              <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.bank.date}</td>
+                              <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{extractRef(d.bank.description)}</td>
+                              <td className="dr-amt">{fmtAmt(d.bank.credit)}</td>
+                            </tr>
+                          );
+                        })}
+                        {debtorRows.length === 0 && (
+                          <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No bank-only entries found</td></tr>
+                        )}
+                        {debtorTickedCount > 0 && (
+                          <tr className="dr-total">
+                            <td colSpan={5}>Total ({debtorTickedCount} selected)</td>
+                            <td className="dr-amt">{fmtAmt(tickedDebtors.reduce((s, d) => s + d.bank.credit, 0))}</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Debtor vouchers print area */}
+                  <div className="dr-vouchers-print">
+                    {[...grouped.entries()].map(([name, entries], vi) => (
+                      <div key={vi} className="dr-voucher">
+                        <div className="dr-voucher-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                        <div className="dr-voucher-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                        <div className="dr-voucher-body">
+                          {entries.map((d, ei) => (
+                            <div key={ei} className="dr-voucher-row">
+                              <div className="dr-voucher-field"><span className="dr-voucher-label">DATE:</span><span className="dr-voucher-val">{d.bank.date}</span><span className="dr-voucher-label" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span><span className="dr-voucher-blank">OR-</span></div>
+                              <div className="dr-voucher-field"><span className="dr-voucher-label">REF NO.:</span><span className="dr-voucher-val">{extractRef(d.bank.description)}</span><span className="dr-voucher-label" style={{ marginLeft: 'auto' }}>AMOUNT:</span><span className="dr-voucher-val">RM {fmtAmt(d.bank.credit)}</span></div>
+                            </div>
+                          ))}
+                          <div className="dr-voucher-field"><span className="dr-voucher-label">RECEIVED FROM:</span><span className="dr-voucher-val">{name}</span></div>
+                          <div className="dr-voucher-field"><span className="dr-voucher-label">INVOICE NO.:</span><span className="dr-voucher-blank-long"></span></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
           </>
         )}
       </div>
@@ -641,6 +729,7 @@ const CSS = `
 .dr-print:hover{background:#2563eb;color:#fff}
 .dr-print-header{display:none}
 .dr-tick{display:none}
+.dr-vouchers-print{display:none}
 @media print{
 .dr-root{background:#fff!important;height:auto!important;overflow:visible!important}
 .dr-bar{display:none!important}
@@ -669,5 +758,17 @@ const CSS = `
 .dr-checked td{color:inherit!important}
 .dr-row-bankOnly td{background:#fefce8!important}
 .dr-row-sysOnly td{background:#fef2f2!important}
+.dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-section{display:none!important}
+.dr-voucher-print-mode .dr-vouchers-print{display:block!important}
+.dr-voucher{border:2px solid #000;padding:20px 28px;margin-bottom:24px;page-break-inside:avoid;font-family:'Times New Roman',serif}
+.dr-voucher-title{text-align:center;font-size:16px;font-weight:700;text-decoration:underline;letter-spacing:.05em}
+.dr-voucher-subtitle{text-align:center;font-size:14px;font-weight:700;text-decoration:underline;margin:4px 0 16px;letter-spacing:.03em}
+.dr-voucher-body{font-size:13px}
+.dr-voucher-row{border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:8px}
+.dr-voucher-field{display:flex;align-items:baseline;gap:8px;margin:4px 0}
+.dr-voucher-label{font-weight:700;white-space:nowrap;font-size:13px}
+.dr-voucher-val{font-size:13px}
+.dr-voucher-blank{border-bottom:1px solid #000;min-width:80px;display:inline-block;font-weight:700;font-size:13px}
+.dr-voucher-blank-long{border-bottom:1px solid #000;flex:1;min-width:200px}
 }
 `;
