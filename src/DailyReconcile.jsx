@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, Fragment } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
@@ -645,16 +645,34 @@ export default function DailyReconcile() {
                       <div key={vi} className="dr-voucher">
                         <div className="dr-voucher-title">CHAI JEE KIONG TRADING SDN BHD</div>
                         <div className="dr-voucher-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                        <div className="dr-voucher-body">
-                          {entries.map((d, ei) => (
-                            <div key={ei} className="dr-voucher-row">
-                              <div className="dr-voucher-field"><span className="dr-voucher-label">DATE:</span><span className="dr-voucher-val">{d.bank.date}</span><span className="dr-voucher-label" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span><span className="dr-voucher-blank">OR-</span></div>
-                              <div className="dr-voucher-field"><span className="dr-voucher-label">REF NO.:</span><span className="dr-voucher-val">{extractRef(d.bank.description)}</span><span className="dr-voucher-label" style={{ marginLeft: 'auto' }}>AMOUNT:</span><span className="dr-voucher-val">RM {fmtAmt(d.bank.credit)}</span></div>
-                            </div>
-                          ))}
-                          <div className="dr-voucher-field"><span className="dr-voucher-label">RECEIVED FROM:</span><span className="dr-voucher-val">{name}</span></div>
-                          <div className="dr-voucher-field"><span className="dr-voucher-label">INVOICE NO.:</span><span className="dr-voucher-blank-long"></span></div>
-                        </div>
+                        <table className="dr-voucher-tbl">
+                          <tbody>
+                            {entries.map((d, ei) => (
+                              <Fragment key={ei}>
+                                <tr>
+                                  <td className="dr-v-lbl" style={{ width: '15%' }}>DATE:</td>
+                                  <td className="dr-v-val" style={{ width: '35%' }}>{d.bank.date}</td>
+                                  <td className="dr-v-lbl" style={{ width: '20%' }}>VOUCHER NO.:</td>
+                                  <td className="dr-v-blank" style={{ width: '30%' }}>OR-</td>
+                                </tr>
+                                <tr>
+                                  <td className="dr-v-lbl">REF NO.:</td>
+                                  <td className="dr-v-val">{extractRef(d.bank.description)}</td>
+                                  <td className="dr-v-lbl">AMOUNT:</td>
+                                  <td className="dr-v-val" style={{ fontWeight: 700 }}>RM {fmtAmt(d.bank.credit)}</td>
+                                </tr>
+                              </Fragment>
+                            ))}
+                            <tr>
+                              <td className="dr-v-lbl">RECEIVED FROM:</td>
+                              <td className="dr-v-val" colSpan={3}>{name}</td>
+                            </tr>
+                            <tr>
+                              <td className="dr-v-lbl">INVOICE NO.:</td>
+                              <td className="dr-v-val" colSpan={3}></td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     ))}
                   </div>
@@ -769,17 +787,15 @@ const CSS = `
 .dr-checked td{color:inherit!important}
 .dr-row-bankOnly td{background:#fefce8!important}
 .dr-row-sysOnly td{background:#fef2f2!important}
-.dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-section{display:none!important}
+.dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-sub-tabs,.dr-voucher-print-mode .dr-section{display:none!important}
 .dr-voucher-print-mode .dr-vouchers-print{display:block!important}
-.dr-voucher{border:2px solid #000;padding:20px 28px;margin-bottom:24px;page-break-inside:avoid;font-family:'Times New Roman',serif}
-.dr-voucher-title{text-align:center;font-size:16px;font-weight:700;text-decoration:underline;letter-spacing:.05em}
-.dr-voucher-subtitle{text-align:center;font-size:14px;font-weight:700;text-decoration:underline;margin:4px 0 16px;letter-spacing:.03em}
-.dr-voucher-body{font-size:13px}
-.dr-voucher-row{border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:8px}
-.dr-voucher-field{display:flex;align-items:baseline;gap:8px;margin:4px 0}
-.dr-voucher-label{font-weight:700;white-space:nowrap;font-size:13px}
-.dr-voucher-val{font-size:13px}
-.dr-voucher-blank{border-bottom:1px solid #000;min-width:80px;display:inline-block;font-weight:700;font-size:13px}
-.dr-voucher-blank-long{border-bottom:1px solid #000;flex:1;min-width:200px}
+.dr-voucher{padding:0;margin-bottom:28px;page-break-inside:avoid;font-family:'Times New Roman',serif}
+.dr-voucher-title{text-align:center;font-size:16px;font-weight:700;letter-spacing:.05em;margin-bottom:2px}
+.dr-voucher-subtitle{text-align:center;font-size:14px;font-weight:700;text-decoration:underline;margin:0 0 12px;letter-spacing:.03em}
+.dr-voucher-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.dr-voucher-tbl td{border:1px solid #000;padding:8px 12px;vertical-align:middle}
+.dr-v-lbl{font-weight:700;white-space:nowrap}
+.dr-v-val{font-weight:400}
+.dr-v-blank{font-weight:700}
 }
 `;
