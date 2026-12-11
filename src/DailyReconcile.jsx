@@ -643,36 +643,34 @@ export default function DailyReconcile() {
                   <div className="dr-vouchers-print">
                     {[...grouped.entries()].map(([name, entries], vi) => (
                       <div key={vi} className="dr-voucher">
-                        <div className="dr-voucher-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                        <div className="dr-voucher-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                        <table className="dr-voucher-tbl">
-                          <tbody>
-                            {entries.map((d, ei) => (
-                              <Fragment key={ei}>
-                                <tr>
-                                  <td className="dr-v-lbl" style={{ width: '15%' }}>DATE:</td>
-                                  <td className="dr-v-val" style={{ width: '35%' }}>{d.bank.date}</td>
-                                  <td className="dr-v-lbl" style={{ width: '20%' }}>VOUCHER NO.:</td>
-                                  <td className="dr-v-blank" style={{ width: '30%' }}>OR-</td>
-                                </tr>
-                                <tr>
-                                  <td className="dr-v-lbl">REF NO.:</td>
-                                  <td className="dr-v-val">{extractRef(d.bank.description)}</td>
-                                  <td className="dr-v-lbl">AMOUNT:</td>
-                                  <td className="dr-v-val" style={{ fontWeight: 700 }}>RM {fmtAmt(d.bank.credit)}</td>
-                                </tr>
-                              </Fragment>
-                            ))}
-                            <tr>
-                              <td className="dr-v-lbl">RECEIVED FROM:</td>
-                              <td className="dr-v-val" colSpan={3}>{name}</td>
-                            </tr>
-                            <tr>
-                              <td className="dr-v-lbl">INVOICE NO.:</td>
-                              <td className="dr-v-val" colSpan={3}></td>
-                            </tr>
-                          </tbody>
-                        </table>
+                        <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                        <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                        <div className="dr-v-box">
+                          {entries.map((d, ei) => (
+                            <Fragment key={ei}>
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">DATE:</span>
+                                <span className="dr-v-fill">{d.bank.date}</span>
+                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                <span className="dr-v-or">OR-</span>
+                              </div>
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">REF NO.:</span>
+                                <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                <span className="dr-v-fill" style={{ fontWeight: 700, textAlign: 'right' }}>{fmtAmt(d.bank.credit)}</span>
+                              </div>
+                            </Fragment>
+                          ))}
+                          <div className="dr-v-row">
+                            <span className="dr-v-lbl">RECEIVED FROM:</span>
+                            <span className="dr-v-fill" style={{ flex: 1 }}>{name}</span>
+                          </div>
+                          <div className="dr-v-row">
+                            <span className="dr-v-lbl">INVOICE NO.:</span>
+                            <span className="dr-v-fill" style={{ flex: 1 }}></span>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -789,13 +787,13 @@ const CSS = `
 .dr-row-sysOnly td{background:#fef2f2!important}
 .dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-sub-tabs,.dr-voucher-print-mode .dr-section{display:none!important}
 .dr-voucher-print-mode .dr-vouchers-print{display:block!important}
-.dr-voucher{padding:0;margin-bottom:28px;page-break-inside:avoid;font-family:'Times New Roman',serif}
-.dr-voucher-title{text-align:center;font-size:16px;font-weight:700;letter-spacing:.05em;margin-bottom:2px}
-.dr-voucher-subtitle{text-align:center;font-size:14px;font-weight:700;text-decoration:underline;margin:0 0 12px;letter-spacing:.03em}
-.dr-voucher-tbl{width:100%;border-collapse:collapse;font-size:13px}
-.dr-voucher-tbl td{border:1px solid #000;padding:8px 12px;vertical-align:middle}
-.dr-v-lbl{font-weight:700;white-space:nowrap}
-.dr-v-val{font-weight:400}
-.dr-v-blank{font-weight:700}
+.dr-voucher{margin-bottom:20px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
+.dr-v-title{text-align:center;font-size:16px;font-weight:700;margin-bottom:2px}
+.dr-v-subtitle{text-align:center;font-size:16px;font-weight:700;text-decoration:underline;margin-bottom:6px}
+.dr-v-box{border:1px solid #000;padding:4px 12px 8px}
+.dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:28px;padding:2px 0}
+.dr-v-lbl{font-size:14px;white-space:nowrap}
+.dr-v-fill{font-size:14px;border-bottom:1px solid #000;min-width:100px;padding:0 4px}
+.dr-v-or{font-size:14px;font-weight:700;border-bottom:1px solid #000;min-width:80px}
 }
 `;
