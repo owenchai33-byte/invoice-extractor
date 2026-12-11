@@ -591,7 +591,7 @@ const CSS = `
 .dr-tab.warn{border-color:#dc2626;color:#dc2626}.dr-tab.warn.active{background:#dc2626;border-color:#dc2626;color:#fff}
 .dr-tab-count{font-size:11px;font-weight:400;opacity:.7;margin-left:4px}
 .dr-section{border:1px solid #e4e4e7;border-radius:8px;overflow:hidden}
-.dr-table{width:100%;border-collapse:collapse;font-size:13px}
+.dr-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .dr-table th{text-align:left;padding:8px 10px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap;font-size:12px}
 .dr-table td{padding:8px 10px;border-bottom:1px solid #d4d4d8;vertical-align:top}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -633,7 +633,7 @@ const CSS = `
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
 .dr-section{border:1px solid #999!important;border-radius:0!important;overflow:visible!important}
-.dr-table{font-size:11px!important;width:100%!important;border-collapse:collapse!important}
+.dr-table{font-size:11px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
 .dr-table th{padding:4px 8px!important;border:1px solid #999!important;font-size:10px!important;font-weight:800!important}
 .dr-table td{padding:3px 8px!important;border:1px solid #999!important;line-height:1.4!important}
 .dr-table th:first-child,.dr-table td:first-child{width:20px!important;text-align:center!important}
