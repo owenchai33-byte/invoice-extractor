@@ -648,7 +648,7 @@ const CSS = `
 .dr-table th:first-child,.dr-table td:first-child{width:16px!important;text-align:center!important}
 .dr-name{max-width:240px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .dr-tip{display:none!important}
-.dr-total{background:#f0fdf4!important;font-size:10px!important}
+.dr-total{background:#f0fdf4!important;font-size:12.2px!important}
 .dr-total td{border-top:2px solid #999!important;border:1px solid #999!important;padding:3px 6px!important}
 .dr-checked{background:none!important}
 .dr-checked td{color:inherit!important}
