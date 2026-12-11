@@ -513,7 +513,7 @@ export default function DailyReconcile() {
                   <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = reconRows.map(r => r.key); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th>
                   <th>Payer</th>
                   <th className="dr-amt">Bank (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</div></th>
-                  <th>Doc No</th>
+                  <th className="dr-center">Doc No</th>
                   <th className="dr-amt">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
                 </tr></thead>
                 <tbody>
@@ -525,7 +525,7 @@ export default function DailyReconcile() {
                         <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">{checked.has(r.key) ? '✓' : ''}</span></td>
                         <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
+                        <td className="dr-center" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
                         <td className="dr-amt">{sys ? fmtAmt(sys.amount) : '—'}</td>
                       </tr>
                     );
@@ -595,6 +595,7 @@ const CSS = `
 .dr-table th{text-align:left;padding:8px 10px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap;font-size:12px}
 .dr-table td{padding:8px 10px;border-bottom:1px solid #d4d4d8;vertical-align:top}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dr-center{text-align:center}
 .dr-col-total{font-size:11px;font-weight:600;color:#166534;margin-top:2px}
 .dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
@@ -635,9 +636,10 @@ const CSS = `
 .dr-ticked-total{display:none!important}
 .dr-col-total{display:none!important}
 .dr-section{border:none!important;border-radius:0!important;overflow:visible!important}
-.dr-table{font-size:9px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
-.dr-table th{padding:2px 6px!important;border:1px solid #999!important;font-size:8px!important;font-weight:800!important}
-.dr-table td{padding:2px 6px!important;border:1px solid #999!important;line-height:1.2!important}
+.dr-table{font-size:10px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
+.dr-table th{padding:2px 6px!important;border:1px solid #999!important;font-size:10px!important;font-weight:800!important}
+.dr-table td{padding:2px 6px!important;border:1px solid #999!important;line-height:1.3!important}
+.dr-amt,.dr-center{text-align:center!important}
 .dr-table th:first-child,.dr-table td:first-child{width:16px!important;text-align:center!important}
 .dr-name{max-width:240px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .dr-tip{display:none!important}
