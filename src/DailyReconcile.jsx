@@ -626,7 +626,6 @@ const CSS = `
 .dr-print-header{display:none}
 .dr-tick{display:none}
 @media print{
-@page{margin:10mm 12mm}
 .dr-root{background:#fff!important;height:auto!important;overflow:visible!important}
 .dr-bar{display:none!important}
 .dr-print-header{display:block!important;text-align:center;padding:4px 0;border-bottom:2px solid #999;margin-bottom:4px}
