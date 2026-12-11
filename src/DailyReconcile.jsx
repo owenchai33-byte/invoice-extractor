@@ -61,8 +61,8 @@ async function parseBankCredits(arrayBuffer) {
       }
       if (/bal(ance)?\s*c\/f/i.test(text) || /baki\s*(c\/f|ke\s*hadapan)/i.test(text)) { flush(); continue; }
 
-      const dateMatch = date && date.match(/^(\d{2}\/\d{2})(\/\d{2,4})?$/);
-      if (dateMatch) currentDate = dateMatch[1];
+      const dateMatch = date && date.match(/^(\d{2}\/\d{2})(\/(\d{2,4}))?$/);
+      if (dateMatch) currentDate = dateMatch[3] ? dateMatch[1] + '/' + dateMatch[3] : dateMatch[1];
 
       const parseAmt = (s) => { if (!s) return 0; return parseFloat(s.replace(/,/g, '')) || 0; };
       const cVal = parseAmt(credit);
