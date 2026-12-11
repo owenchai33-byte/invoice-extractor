@@ -518,20 +518,22 @@ export default function DailyReconcile() {
                   <th className="dr-amt dr-eq-col">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
                 </tr></thead>
                 <tbody>
-                  {reconRows.map((r, j) => {
+                  {(() => { let tickNum = 0; return reconRows.map((r, j) => {
+                    const isTicked = checked.has(r.key);
+                    if (isTicked) tickNum++;
                     const bank = r.bankIdx != null ? credits[r.bankIdx] : null;
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
                     return (
-                      <tr key={r.key} className={`dr-row-${r.type}${checked.has(r.key) ? ' dr-checked' : ' dr-unticked'}`}>
-                        <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
-                        <td className="dr-count-col">{j + 1}</td>
+                      <tr key={r.key} className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}`}>
+                        <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
+                        <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
                         <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                       </tr>
                     );
-                  })}
+                  }); })()}
                   {reconRows.length === 0 && (
                     <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
                   )}
@@ -544,7 +546,7 @@ export default function DailyReconcile() {
                     </tr>
                   )}
                   <tr className="dr-total">
-                    <td colSpan={3}>Showing {reconRows.length} entries · {reconChecked} verified</td>
+                    <td colSpan={3}>Showing {reconChecked} entries · {reconChecked} verified</td>
                     <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
                     <td></td>
                     <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</td>
