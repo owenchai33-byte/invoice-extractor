@@ -451,7 +451,7 @@ export default function DailyReconcile() {
                 <tbody>
                   {filteredWithIdx.map(({ txn: t, idx: i }, j) => (
                     <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : 'dr-unticked'}>
-                      <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">{checked.has('b' + i) ? '✓' : ''}</span></td>
+                      <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">{checked.has('b' + i) ? `✓${j + 1}` : ''}</span></td>
                       <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
                       <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
                       <td className="dr-page">p{t.page}</td>
@@ -522,7 +522,7 @@ export default function DailyReconcile() {
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
                     return (
                       <tr key={r.key} className={`dr-row-${r.type}${checked.has(r.key) ? ' dr-checked' : ' dr-unticked'}`}>
-                        <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">{checked.has(r.key) ? '✓' : ''}</span></td>
+                        <td><input type="checkbox" className="dr-check" checked={checked.has(r.key)} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">{checked.has(r.key) ? `✓${j + 1}` : ''}</span></td>
                         <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         <td className="dr-center" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
