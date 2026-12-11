@@ -509,12 +509,17 @@ export default function DailyReconcile() {
             </div>
 
             <div className="dr-tabs">
-              <button className={`dr-tab${filter === 'all' ? ' active' : ''}`} onClick={() => setFilter('all')}>All {credits.length + recon.sysOnly.length}</button>
-              <button className={`dr-tab${filter === 'matched' ? ' active' : ''} done`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
-              <button className={`dr-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
-              <button className={`dr-tab${filter === 'sysOnly' ? ' active' : ''}${recon.sysOnly.length > 0 ? ' warn' : ''}`} onClick={() => setFilter('sysOnly')}>System Only {recon.sysOnly.length}</button>
+              <button className={`dr-tab${filter !== 'debtor' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>
               {recon.bankOnly.length > 0 && <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>Debtor Payment {recon.bankOnly.length}</button>}
             </div>
+            {filter !== 'debtor' && (
+              <div className="dr-sub-tabs">
+                <button className={`dr-sub-tab${filter === 'all' ? ' active' : ''}`} onClick={() => setFilter('all')}>All {credits.length + recon.sysOnly.length}</button>
+                <button className={`dr-sub-tab${filter === 'matched' ? ' active' : ''}`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
+                <button className={`dr-sub-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
+                <button className={`dr-sub-tab${filter === 'sysOnly' ? ' active' : ''}${recon.sysOnly.length > 0 ? ' warn' : ''}`} onClick={() => setFilter('sysOnly')}>System Only {recon.sysOnly.length}</button>
+              </div>
+            )}
 
             {filter !== 'debtor' && (
             <div className="dr-section">
@@ -696,6 +701,11 @@ const CSS = `
 .dr-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
 .dr-tab.done{border-color:#059669}.dr-tab.done.active{background:#059669;border-color:#059669}
 .dr-tab.warn{border-color:#dc2626;color:#dc2626}.dr-tab.warn.active{background:#dc2626;border-color:#dc2626;color:#fff}
+.dr-sub-tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.dr-sub-tab{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #e4e4e7;background:#fff;color:#71717a;transition:all .15s}
+.dr-sub-tab:hover{border-color:#059669;color:#059669}
+.dr-sub-tab.active{background:#ecfdf5;color:#166534;border-color:#059669;font-weight:600}
+.dr-sub-tab.warn{border-color:#dc2626;color:#dc2626}.dr-sub-tab.warn.active{background:#fef2f2;color:#dc2626;border-color:#dc2626}
 .dr-tab-count{font-size:11px;font-weight:400;opacity:.7;margin-left:4px}
 .dr-section{border:1px solid #e4e4e7;border-radius:8px;overflow:hidden}
 .dr-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
@@ -740,7 +750,7 @@ const CSS = `
 .dr-print-header div{font-size:13.4px;color:#3f3f46;margin:1px 0}
 .dr-body{padding:0!important;overflow:visible!important}
 .dr-summary,.dr-recon-summary{display:none!important}
-.dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
+.dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-sub-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
