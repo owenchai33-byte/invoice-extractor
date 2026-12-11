@@ -392,7 +392,7 @@ export default function DailyReconcile() {
           {hasRecon ? 'Bank vs System · Auto-matched by amount' : 'Upload daily bank statement · Verify credits'}
         </span>
         {credits && <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-          <button className="dr-print" onClick={() => window.print()}>Print Report</button>
+          <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : 'Print Report'}</button>
           <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>
         </div>}
       </div>
@@ -598,9 +598,8 @@ export default function DailyReconcile() {
               });
               return (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <div style={{ marginBottom: 12 }}>
                     <span style={{ fontSize: 13, color: '#71717a' }}>Select debtor payments to generate receipt vouchers</span>
-                    {debtorTickedCount > 0 && <button className="dr-print" onClick={() => { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); }}>Print Vouchers ({debtorTickedCount})</button>}
                   </div>
                   <div className="dr-section">
                     <table className="dr-table">
