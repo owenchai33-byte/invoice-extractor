@@ -626,8 +626,8 @@ const CSS = `
 .dr-root{background:#fff!important;height:auto!important;overflow:visible!important}
 .dr-bar{display:none!important}
 .dr-print-header{display:block!important;text-align:center;padding:4px 0;border-bottom:2px solid #999;margin-bottom:4px}
-.dr-print-header h2{font-size:13px;margin:0 0 2px;letter-spacing:.05em}
-.dr-print-header div{font-size:10px;color:#3f3f46;margin:1px 0}
+.dr-print-header h2{font-size:15px;margin:0 0 2px;letter-spacing:.05em}
+.dr-print-header div{font-size:13.4px;color:#3f3f46;margin:1px 0}
 .dr-body{padding:0!important;overflow:visible!important}
 .dr-summary,.dr-recon-summary{display:none!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
@@ -636,8 +636,8 @@ const CSS = `
 .dr-ticked-total{display:none!important}
 .dr-col-total{display:none!important}
 .dr-section{border:none!important;border-radius:0!important;overflow:visible!important}
-.dr-table{font-size:11.1px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
-.dr-table th{padding:2px 6px!important;border:1px solid #999!important;font-size:10px!important;font-weight:800!important}
+.dr-table{font-size:12.2px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
+.dr-table th{padding:2px 6px!important;border:1px solid #999!important;font-size:13.4px!important;font-weight:800!important}
 .dr-table td{padding:2px 6px!important;border:1px solid #999!important;line-height:1.3!important}
 .dr-amt,.dr-center{text-align:center!important}
 .dr-table th:first-child,.dr-table td:first-child{width:16px!important;text-align:center!important}
