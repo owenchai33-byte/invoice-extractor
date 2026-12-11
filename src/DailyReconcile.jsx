@@ -636,7 +636,7 @@ const CSS = `
 .dr-ticked-total{display:none!important}
 .dr-col-total{display:none!important}
 .dr-section{border:none!important;border-radius:0!important;overflow:visible!important}
-.dr-table{font-size:10px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
+.dr-table{font-size:10.3px!important;width:100%!important;border-collapse:separate!important;border-spacing:0!important}
 .dr-table th{padding:2px 6px!important;border:1px solid #999!important;font-size:10px!important;font-weight:800!important}
 .dr-table td{padding:2px 6px!important;border:1px solid #999!important;line-height:1.3!important}
 .dr-amt,.dr-center{text-align:center!important}
