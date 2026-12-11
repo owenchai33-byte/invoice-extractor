@@ -191,18 +191,16 @@ function reconcile(bankCredits, sysEntries) {
   return { matched, bankOnly, sysOnly };
 }
 
+function safeGet(key) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+
 function loadSaved() {
-  try {
-    const result = {};
-    const b = localStorage.getItem(LS_BANK);
-    if (b) result.credits = JSON.parse(b);
-    const s = localStorage.getItem(LS_SYS);
-    if (s) result.sysEntries = JSON.parse(s);
-    const st = localStorage.getItem(LS_STATE);
-    if (st) { const d = JSON.parse(st); result.checked = d.checked; result.filter = d.filter; }
-    if (result.credits) return result;
-  } catch {}
-  return null;
+  const credits = safeGet(LS_BANK);
+  const sysEntries = safeGet(LS_SYS);
+  const st = safeGet(LS_STATE);
+  if (!credits && !sysEntries) return null;
+  return { credits, sysEntries, checked: st?.checked, filter: st?.filter };
 }
 
 const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
@@ -227,21 +225,27 @@ export default function DailyReconcile() {
   const bankRef = useRef(null);
   const sysRef = useRef(null);
 
-  useEffect(() => {
-    if (credits) {
-      try { localStorage.setItem(LS_BANK, JSON.stringify(credits)); } catch {}
-    }
-  }, [credits]);
+  const creditsRef = useRef(credits);
+  const sysRef2 = useRef(sysEntries);
+  const checkedRef = useRef(checked);
+  const filterRef = useRef(filter);
+  creditsRef.current = credits;
+  sysRef2.current = sysEntries;
+  checkedRef.current = checked;
+  filterRef.current = filter;
 
   useEffect(() => {
-    if (sysEntries) {
-      try { localStorage.setItem(LS_SYS, JSON.stringify(sysEntries)); } catch {}
-    }
-  }, [sysEntries]);
-
-  useEffect(() => {
-    try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checked], filter })); } catch {}
-  }, [checked, filter]);
+    const save = () => {
+      try {
+        if (creditsRef.current) localStorage.setItem(LS_BANK, JSON.stringify(creditsRef.current));
+        if (sysRef2.current) localStorage.setItem(LS_SYS, JSON.stringify(sysRef2.current));
+        localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checkedRef.current], filter: filterRef.current }));
+      } catch {}
+    };
+    window.addEventListener('beforeunload', save);
+    const id = setInterval(save, 5000);
+    return () => { window.removeEventListener('beforeunload', save); clearInterval(id); };
+  }, []);
 
   const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -375,7 +379,7 @@ export default function DailyReconcile() {
     <div className="dr-root">
       <style>{CSS}</style>
       <div className="dr-bar">
-        <h1>DAILY RECONCILE</h1>
+        <h1>POS DUITNOW RECONCILE</h1>
         <span style={{ fontSize: 11, color: '#a1a1aa', fontWeight: 400 }}>
           {hasRecon ? 'Bank vs System · Auto-matched by amount' : 'Upload daily bank statement · Verify credits'}
         </span>
@@ -386,10 +390,9 @@ export default function DailyReconcile() {
       </div>
       <div className="dr-print-header">
         <h2>POS DAILY DUITNOW RECONCILIATION REPORT</h2>
-        {hasRecon && <div>🏦 Bank: {dates.join(', ')} · 📊 System: {sysDates.join(', ')}</div>}
-        {credits && !sysEntries && <div>🏦 Bank Date: {activeDate}</div>}
-        {hasRecon && <div>✅ {recon.matched.length} matched · 🏦 {recon.bankOnly.length} bank only · 📊 {recon.sysOnly.length} system only</div>}
-        {hasRecon && <div>🏦 Matched: {fmtAmt(recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0))} · 📊 System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}</div>}
+        {hasRecon && <div>Date: {dates.join(', ')}</div>}
+        {credits && !sysEntries && <div>Date: {activeDate}</div>}
+        {hasRecon && <div>{recon.matched.length} matched — Bank: {fmtAmt(recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0))} · System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}</div>}
         {credits && !sysEntries && <div>{manualChecked}/{filtered.length} verified</div>}
         <div style={{ fontSize: 8, color: '#71717a' }}>Printed: {new Date().toLocaleDateString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
       </div>
@@ -508,10 +511,10 @@ export default function DailyReconcile() {
               <table className="dr-table">
                 <thead><tr>
                   <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = reconRows.map(r => r.key); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th>
-                  <th>From</th>
-                  <th className="dr-amt">Bank (RM)</th>
+                  <th>Payer</th>
+                  <th className="dr-amt">Bank (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</div></th>
                   <th>Doc No</th>
-                  <th className="dr-amt">System (RM)</th>
+                  <th className="dr-amt">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
                 </tr></thead>
                 <tbody>
                   {reconRows.map((r, j) => {
@@ -592,6 +595,7 @@ const CSS = `
 .dr-table th{text-align:left;padding:8px 10px;border-bottom:2px solid #d4d4d8;font-weight:700;white-space:nowrap;font-size:12px}
 .dr-table td{padding:8px 10px;border-bottom:1px solid #d4d4d8;vertical-align:top}
 .dr-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dr-col-total{font-size:11px;font-weight:600;color:#166534;margin-top:2px}
 .dr-ticked-total{font-weight:600;background:#eff6ff;font-size:13px;color:#1e40af}
 .dr-ticked-total td{padding:8px 10px;border-top:1px solid #bfdbfe}
 .dr-total{font-weight:700;background:#f0fdf4;font-size:14px}
