@@ -634,7 +634,7 @@ const CSS = `
 .dr-body{padding:0!important;overflow:visible!important}
 .dr-summary,.dr-recon-summary{display:none!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
-.dr-tick{display:inline!important;font-weight:700;color:#166534;font-size:8px}
+.dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
 .dr-col-total{display:none!important}
