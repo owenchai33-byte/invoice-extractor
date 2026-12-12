@@ -207,8 +207,14 @@ const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, 
 
 function extractRef(desc) {
   const full = desc.replace(/\n/g, ' ');
-  const noMatch = full.match(/NO:(\S+)/i);
+  const noMatch = full.match(/NO:(\d+)/i);
   return noMatch ? noMatch[1] : '';
+}
+
+function extractInvoice(desc) {
+  const full = desc.replace(/\n/g, ' ');
+  const m = full.match(/\b(I-\d+)\b/i);
+  return m ? m[1] : '';
 }
 
 export default function DailyReconcile() {
@@ -640,10 +646,10 @@ export default function DailyReconcile() {
 
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
+                    <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                    <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                     {[...grouped.entries()].map(([name, entries], vi) => (
                       <div key={vi} className="dr-voucher">
-                        <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                        <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                         <div className="dr-v-box">
                           {entries.map((d, ei) => (
                             <Fragment key={ei}>
@@ -656,18 +662,18 @@ export default function DailyReconcile() {
                               <div className="dr-v-row">
                                 <span className="dr-v-lbl">REF NO.:</span>
                                 <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
-                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
-                                <span className="dr-v-fill" style={{ fontWeight: 700, textAlign: 'right' }}>{fmtAmt(d.bank.credit)}</span>
+                                <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
                               </div>
                             </Fragment>
                           ))}
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">RECEIVED FROM:</span>
-                            <span className="dr-v-fill" style={{ flex: 1 }}>{name}</span>
+                            <span className="dr-v-fill" style={{ flex: 1 }}>{shortName(entries[0].bank.description)}</span>
                           </div>
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">INVOICE NO.:</span>
-                            <span className="dr-v-fill" style={{ flex: 1 }}></span>
+                            <span className="dr-v-fill" style={{ flex: 1 }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
                           </div>
                         </div>
                       </div>
@@ -786,13 +792,15 @@ const CSS = `
 .dr-row-sysOnly td{background:#fef2f2!important}
 .dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-sub-tabs,.dr-voucher-print-mode .dr-section{display:none!important}
 .dr-voucher-print-mode .dr-vouchers-print{display:block!important}
-.dr-voucher{margin-bottom:20px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
+.dr-voucher{margin-bottom:32px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
 .dr-v-title{text-align:center;font-size:16px;font-weight:700;margin-bottom:2px}
-.dr-v-subtitle{text-align:center;font-size:16px;font-weight:700;text-decoration:underline;margin-bottom:6px}
-.dr-v-box{border:1px solid #000;padding:4px 12px 8px}
-.dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:28px;padding:2px 0}
+.dr-v-subtitle{text-align:center;font-size:16px;font-weight:700;text-decoration:underline;margin-bottom:16px}
+.dr-v-box{border:1px solid #000;padding:10px 16px 14px}
+.dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:34px;padding:3px 0}
 .dr-v-lbl{font-size:14px;white-space:nowrap}
 .dr-v-fill{font-size:14px;border-bottom:1px solid #000;min-width:100px;padding:0 4px}
-.dr-v-or{font-size:14px;font-weight:700;border-bottom:1px solid #000;min-width:80px}
+.dr-v-or{font-size:16.1px;font-weight:700;border-bottom:1px solid #000;min-width:120px}
+.dr-v-amt-lbl{font-size:16.1px;font-weight:700}
+.dr-v-amt-val{font-size:16.1px;font-weight:700;text-align:right;border-bottom:1px solid #000}
 }
 `;
