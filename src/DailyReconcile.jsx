@@ -670,7 +670,7 @@ export default function DailyReconcile() {
                         <div className="dr-v-box">
                           {entries.map((d, ei) => (
                             <Fragment key={ei}>
-                              <div className="dr-v-row" style={{ minHeight: 40 }}>
+                              <div className="dr-v-row">
                                 <span className="dr-v-lbl">DATE:</span>
                                 <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
                                 <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
@@ -812,7 +812,7 @@ const CSS = `
 .dr-voucher{margin-bottom:14px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
 .dr-v-title{text-align:center;font-size:18.4px;font-weight:700;margin-bottom:1px}
 .dr-v-subtitle{text-align:center;font-size:18.4px;font-weight:700;text-decoration:underline;margin-bottom:8px}
-.dr-v-box{border:1px solid #000;padding:6px 16px 8px}
+.dr-v-box{border:1px solid #000;padding:10px 16px 10px}
 .dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:34px;padding:2px 0}
 .dr-v-lbl{font-size:16.1px;white-space:nowrap}
 .dr-v-fill{font-size:16.1px;min-width:100px;padding:0 4px}
