@@ -670,7 +670,7 @@ export default function DailyReconcile() {
                         <div className="dr-v-box">
                           {entries.map((d, ei) => (
                             <Fragment key={ei}>
-                              <div className="dr-v-row" style={{ minHeight: 44 }}>
+                              <div className="dr-v-row" style={{ minHeight: 40 }}>
                                 <span className="dr-v-lbl">DATE:</span>
                                 <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
                                 <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
@@ -809,11 +809,11 @@ const CSS = `
 .dr-row-sysOnly td{background:#fef2f2!important}
 .dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-sub-tabs,.dr-voucher-print-mode .dr-section,.dr-voucher-print-mode .dr-debtor-hint{display:none!important}
 .dr-voucher-print-mode .dr-vouchers-print{display:block!important}
-.dr-voucher{margin-bottom:18px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
+.dr-voucher{margin-bottom:14px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
 .dr-v-title{text-align:center;font-size:18.4px;font-weight:700;margin-bottom:1px}
 .dr-v-subtitle{text-align:center;font-size:18.4px;font-weight:700;text-decoration:underline;margin-bottom:8px}
-.dr-v-box{border:1px solid #000;padding:8px 16px 10px}
-.dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:38px;padding:2px 0}
+.dr-v-box{border:1px solid #000;padding:6px 16px 8px}
+.dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:34px;padding:2px 0}
 .dr-v-lbl{font-size:16.1px;white-space:nowrap}
 .dr-v-fill{font-size:16.1px;min-width:100px;padding:0 4px}
 .dr-v-or{font-size:16.1px;font-weight:700;border-bottom:1px solid #000;min-width:140px}
