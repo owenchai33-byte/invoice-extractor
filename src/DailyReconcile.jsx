@@ -671,7 +671,7 @@ export default function DailyReconcile() {
                             <Fragment key={ei}>
                               <div className="dr-v-row">
                                 <span className="dr-v-lbl">DATE:</span>
-                                <span className="dr-v-fill">{d.bank.date}</span>
+                                <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
                                 <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                 <span className="dr-v-or">OR-</span>
                               </div>
@@ -685,7 +685,7 @@ export default function DailyReconcile() {
                           ))}
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">RECEIVED FROM:</span>
-                            <span className="dr-v-fill" style={{ flex: 1 }}>{cleanDebtorName(entries[0].bank.description)}</span>
+                            <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                           </div>
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">INVOICE NO.:</span>
