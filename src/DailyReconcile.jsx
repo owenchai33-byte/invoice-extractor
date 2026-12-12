@@ -215,8 +215,19 @@ function cleanDebtorName(desc) {
       .replace(/TRADING\s+S\s*B\b.*/i, '')
       .trim();
   }
-  if (!name || name.length < 3) name = shortName(desc);
+  if (!name || name.length < 3) name = full;
   name = name
+    .replace(/^DUITNOW.+?(CR|DR)[-\s]*/i, '')
+    .replace(/^TSFR FUND.+?(CR|DR)[-\s]*/i, '')
+    .replace(/^DEP-\S+[-\s]*/i, '')
+    .replace(/^IMEPS\S*\s*/i, '')
+    .replace(/^X{3,}\d+\s*/i, '')
+    .replace(/^\d{4,}\s*/i, '')
+    .replace(/NO:\S+\s*/g, '')
+    .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
+    .replace(/\s+(AMBGIRO|MBBOTC|MBBPLS|HSB)\b.*/i, '')
+    .replace(/\s+\d{6,}[A-Z]\d+.*$/i, '')
+    .replace(/\s+[A-Z]\d{3,}[A-Z]+\d+.*$/i, '')
     .replace(/\s*AND?PV\d+.*/i, '')
     .replace(/\s*AND?\s*PV\d+.*/i, '')
     .replace(/\s*PV\d+.*/i, '')
