@@ -799,7 +799,7 @@ const CSS = `
 .dr-v-lbl{font-size:14px;white-space:nowrap}
 .dr-v-fill{font-size:14px;border-bottom:1px solid #000;min-width:100px;padding:0 4px}
 .dr-v-or{font-size:16.1px;font-weight:700;border-bottom:1px solid #000;min-width:120px}
-.dr-v-amt-lbl{font-size:18.2px;font-weight:700}
+.dr-v-amt-lbl{font-size:14px;font-weight:700}
 .dr-v-amt-val{font-size:18.2px;font-weight:700;text-align:right;border-bottom:1px solid #000}
 }
 `;
