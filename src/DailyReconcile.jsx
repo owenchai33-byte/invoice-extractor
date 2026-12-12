@@ -208,13 +208,14 @@ const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, 
 function cleanDebtorName(desc) {
   let name = shortName(desc);
   name = name
+    .replace(/\s*AND?PV\d+.*/i, '')
     .replace(/\s*AND?\s*PV\d+.*/i, '')
     .replace(/\s*PV\d+.*/i, '')
-    .replace(/\s*Pv\d+.*/i, '')
     .replace(/\s*I-\d+.*/i, '')
     .replace(/\s*INV:?.*/i, '')
     .replace(/\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s*(and\s*)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)?\w*\s*\d*\s*(Bills?)?/gi, '')
-    .replace(/\s*\d{4}\s*$/i, '')
+    .replace(/\s*\d+\s*(Bills?)\b.*/i, '')
+    .replace(/\s*\d{4,}\s*$/i, '')
     .replace(/CJK$/i, '')
     .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
     .replace(/\s+/g, ' ')
