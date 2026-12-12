@@ -670,7 +670,7 @@ export default function DailyReconcile() {
                         <div className="dr-v-box">
                           {entries.map((d, ei) => (
                             <Fragment key={ei}>
-                              <div className="dr-v-row">
+                              <div className="dr-v-row" style={{ minHeight: 44 }}>
                                 <span className="dr-v-lbl">DATE:</span>
                                 <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
                                 <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
