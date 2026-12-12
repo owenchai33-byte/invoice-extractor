@@ -603,7 +603,7 @@ export default function DailyReconcile() {
               });
               return (
                 <>
-                  <div style={{ marginBottom: 12 }}>
+                  <div className="dr-debtor-hint" style={{ marginBottom: 12 }}>
                     <span style={{ fontSize: 13, color: '#71717a' }}>Select debtor payments to generate receipt vouchers</span>
                   </div>
                   <div className="dr-section">
@@ -789,7 +789,7 @@ const CSS = `
 .dr-checked td{color:inherit!important}
 .dr-row-bankOnly td{background:#fefce8!important}
 .dr-row-sysOnly td{background:#fef2f2!important}
-.dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-sub-tabs,.dr-voucher-print-mode .dr-section{display:none!important}
+.dr-voucher-print-mode .dr-bar,.dr-voucher-print-mode .dr-print-header,.dr-voucher-print-mode .dr-recon-summary,.dr-voucher-print-mode .dr-tabs,.dr-voucher-print-mode .dr-sub-tabs,.dr-voucher-print-mode .dr-section,.dr-voucher-print-mode .dr-debtor-hint{display:none!important}
 .dr-voucher-print-mode .dr-vouchers-print{display:block!important}
 .dr-voucher{margin-bottom:32px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
 .dr-v-title{text-align:center;font-size:16px;font-weight:700;margin-bottom:2px}
