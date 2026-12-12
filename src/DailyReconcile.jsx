@@ -205,6 +205,23 @@ function loadSaved() {
 
 const fmtAmt = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
 
+function cleanDebtorName(desc) {
+  let name = shortName(desc);
+  name = name
+    .replace(/\s*AND?\s*PV\d+.*/i, '')
+    .replace(/\s*PV\d+.*/i, '')
+    .replace(/\s*Pv\d+.*/i, '')
+    .replace(/\s*I-\d+.*/i, '')
+    .replace(/\s*INV:?.*/i, '')
+    .replace(/\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s*(and\s*)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)?\w*\s*\d*\s*(Bills?)?/gi, '')
+    .replace(/\s*\d{4}\s*$/i, '')
+    .replace(/CJK$/i, '')
+    .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return name || shortName(desc);
+}
+
 function extractRef(desc) {
   const full = desc.replace(/\n/g, ' ');
   const noMatch = full.match(/NO:(\d+)/i);
@@ -597,7 +614,7 @@ export default function DailyReconcile() {
               const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
               const grouped = new Map();
               tickedDebtors.forEach(d => {
-                const name = shortName(d.bank.description);
+                const name = cleanDebtorName(d.bank.description);
                 if (!grouped.has(name)) grouped.set(name, []);
                 grouped.get(name).push(d);
               });
@@ -668,7 +685,7 @@ export default function DailyReconcile() {
                           ))}
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">RECEIVED FROM:</span>
-                            <span className="dr-v-fill" style={{ flex: 1 }}>{shortName(entries[0].bank.description)}</span>
+                            <span className="dr-v-fill" style={{ flex: 1 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                           </div>
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">INVOICE NO.:</span>
