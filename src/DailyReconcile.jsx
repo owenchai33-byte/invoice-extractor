@@ -689,7 +689,7 @@ export default function DailyReconcile() {
                           </div>
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">INVOICE NO.:</span>
-                            <span className="dr-v-fill" style={{ flex: 1 }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
+                            <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
                           </div>
                         </div>
                       </div>
@@ -814,7 +814,7 @@ const CSS = `
 .dr-v-box{border:1px solid #000;padding:4px 16px 6px}
 .dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:32px;padding:2px 0}
 .dr-v-lbl{font-size:16.1px;white-space:nowrap}
-.dr-v-fill{font-size:16.1px;border-bottom:1px solid #000;min-width:100px;padding:0 4px}
+.dr-v-fill{font-size:16.1px;min-width:100px;padding:0 4px}
 .dr-v-or{font-size:16.1px;font-weight:700;border-bottom:1px solid #000;min-width:140px}
 .dr-v-amt-lbl{font-size:16.1px;font-weight:700}
 .dr-v-amt-val{font-size:20.9px;font-weight:700;text-align:right;border-bottom:1px solid #000}
