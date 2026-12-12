@@ -249,17 +249,16 @@ export default function DailyReconcile() {
   filterRef.current = filter;
 
   useEffect(() => {
-    const save = () => {
-      try {
-        if (creditsRef.current) localStorage.setItem(LS_BANK, JSON.stringify(creditsRef.current));
-        if (sysRef2.current) localStorage.setItem(LS_SYS, JSON.stringify(sysRef2.current));
-        localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checkedRef.current], filter: filterRef.current }));
-      } catch {}
-    };
-    window.addEventListener('beforeunload', save);
-    const id = setInterval(save, 5000);
-    return () => { window.removeEventListener('beforeunload', save); clearInterval(id); };
-  }, []);
+    if (credits) { try { localStorage.setItem(LS_BANK, JSON.stringify(credits)); } catch {} }
+  }, [credits]);
+
+  useEffect(() => {
+    if (sysEntries) { try { localStorage.setItem(LS_SYS, JSON.stringify(sysEntries)); } catch {} }
+  }, [sysEntries]);
+
+  useEffect(() => {
+    try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checked], filter })); } catch {}
+  }, [checked, filter]);
 
   const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;

@@ -313,19 +313,29 @@ export default function App() {
     const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); d[k] = localStorage.getItem(k); } return d;
   }, []);
 
+  const clearStorageExceptDR = useCallback(() => {
+    const preserve = {};
+    ['dr_bank_v3', 'dr_sys_v3', 'dr_state_v3'].forEach(k => {
+      const v = localStorage.getItem(k);
+      if (v != null) preserve[k] = v;
+    });
+    localStorage.clear();
+    Object.entries(preserve).forEach(([k, v]) => localStorage.setItem(k, v));
+  }, []);
+
   const handleUndo = useCallback(() => {
     if (!undoStack.current.length) return;
     redoStack.current.push(snapNow());
     setCanRedo(true);
     const prev = undoStack.current.pop();
     skipUndo.current = true;
-    localStorage.clear();
+    clearStorageExceptDR();
     Object.entries(prev).forEach(([k, v]) => localStorage.setItem(k, v));
     skipUndo.current = false;
     setCanUndo(undoStack.current.length > 0);
     setToast('↩ Undone');
     setTimeout(() => { setToast(''); window.location.reload(); }, 800);
-  }, [snapNow]);
+  }, [snapNow, clearStorageExceptDR]);
 
   const handleRedo = useCallback(() => {
     if (!redoStack.current.length) return;
@@ -333,13 +343,13 @@ export default function App() {
     setCanUndo(true);
     const next = redoStack.current.pop();
     skipUndo.current = true;
-    localStorage.clear();
+    clearStorageExceptDR();
     Object.entries(next).forEach(([k, v]) => localStorage.setItem(k, v));
     skipUndo.current = false;
     setCanRedo(redoStack.current.length > 0);
     setToast('↪ Redone');
     setTimeout(() => { setToast(''); window.location.reload(); }, 800);
-  }, [snapNow]);
+  }, [snapNow, clearStorageExceptDR]);
 
   const timeStr = time.toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit', hour12: false });
   const dateStr = time.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
