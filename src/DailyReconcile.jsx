@@ -831,7 +831,7 @@ const CSS = `
 .dr-voucher{margin-bottom:20px;page-break-inside:avoid;font-family:Calibri,'Segoe UI',sans-serif}
 .dr-v-title{text-align:center;font-size:18.4px;font-weight:700;margin-bottom:1px}
 .dr-v-subtitle{text-align:center;font-size:18.4px;font-weight:700;text-decoration:underline;margin-bottom:8px}
-.dr-v-box{border:1px solid #000;padding:13px 16px 13px}
+.dr-v-box{border:2px solid #000;padding:13px 16px 13px}
 .dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:34px;padding:2px 0}
 .dr-v-lbl{font-size:16.1px;white-space:nowrap}
 .dr-v-fill{font-size:16.1px;min-width:100px;padding:0 4px}
