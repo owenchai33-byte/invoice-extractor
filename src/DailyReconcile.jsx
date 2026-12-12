@@ -693,7 +693,7 @@ export default function DailyReconcile() {
                                 <span className="dr-v-lbl">DATE:</span>
                                 <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
                                 <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
-                                <span className="dr-v-or">OR-</span>
+                                <span className="dr-v-or">OR-{(() => { const p = d.bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span>
                               </div>
                               <div className="dr-v-row">
                                 <span className="dr-v-lbl">REF NO.:</span>
