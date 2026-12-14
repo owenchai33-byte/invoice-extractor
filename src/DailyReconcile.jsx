@@ -231,7 +231,7 @@ function cleanDebtorName(desc) {
     .replace(/\s*AND?PV\d+.*/i, '')
     .replace(/\s*AND?\s*PV\d+.*/i, '')
     .replace(/\s*PV\d+.*/i, '')
-    .replace(/I-\d{7}\b.*/i, '')
+    .replace(/I-\s*\d{7}\b.*/i, '')
     .replace(/\s*I-\d+.*/i, '')
     .replace(/\s*INV:?.*/i, '')
     .replace(/\s*\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*(\s+and\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*)?\s*\d*\s*(Bills?)?\s*$/gi, '')
@@ -252,7 +252,9 @@ function extractRef(desc) {
 
 function extractInvoice(desc) {
   const full = desc.replace(/\n/g, ' ');
-  const m = full.match(/(?:^|[\s\w])(I-\d{7})\b/i) || full.match(/\b(I-\d+)\b/i);
+  const m7 = full.match(/I-\s*(\d{7})\b/i);
+  if (m7) return 'I-' + m7[1];
+  const m = full.match(/\b(I-\d+)\b/i);
   return m ? m[1] : '';
 }
 
