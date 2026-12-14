@@ -859,7 +859,7 @@ const CSS = `
 .dr-v-lbl{font-size:16.1px;white-space:nowrap}
 .dr-v-fill{font-size:16.1px;min-width:100px;padding:0 4px}
 .dr-v-or-prefix{font-size:20.9px;font-weight:700;white-space:nowrap}
-.dr-v-or-fill{border-bottom:1px solid #000;min-width:140px}
+.dr-v-or-fill{border-bottom:1px solid #000;min-width:80px}
 .dr-v-amt-lbl{font-size:16.1px;font-weight:400}
 .dr-v-amt-val{font-size:20.9px;font-weight:700;text-align:right}
 }
