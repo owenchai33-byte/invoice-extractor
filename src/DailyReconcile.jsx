@@ -237,6 +237,7 @@ function cleanDebtorName(desc) {
     .replace(/\s*\d+\s*(Bills?)\b.*/i, '')
     .replace(/\s*\d{4,}\s*$/i, '')
     .replace(/CJK$/i, '')
+    .replace(/[-\s]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   return name || shortName(desc);
@@ -693,7 +694,7 @@ export default function DailyReconcile() {
                                 <span className="dr-v-lbl">DATE:</span>
                                 <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
                                 <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
-                                <span className="dr-v-or">OR-{(() => { const p = d.bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span>
+                                <span className="dr-v-or-prefix">OR-{(() => { const p = d.bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                               </div>
                               <div className="dr-v-row">
                                 <span className="dr-v-lbl">REF NO.:</span>
@@ -835,7 +836,8 @@ const CSS = `
 .dr-v-row{display:flex;align-items:baseline;gap:8px;min-height:34px;padding:2px 0}
 .dr-v-lbl{font-size:16.1px;white-space:nowrap}
 .dr-v-fill{font-size:16.1px;min-width:100px;padding:0 4px}
-.dr-v-or{font-size:16.1px;font-weight:700;border-bottom:1px solid #000;min-width:140px}
+.dr-v-or-prefix{font-size:20.9px;font-weight:700;white-space:nowrap}
+.dr-v-or-fill{border-bottom:1px solid #000;min-width:100px;flex:1}
 .dr-v-amt-lbl{font-size:16.1px;font-weight:400}
 .dr-v-amt-val{font-size:20.9px;font-weight:700;text-align:right}
 }
