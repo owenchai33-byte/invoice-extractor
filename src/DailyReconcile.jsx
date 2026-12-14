@@ -274,6 +274,7 @@ export default function DailyReconcile() {
   const [draggingSys, setDraggingSys] = useState(false);
   const [debtorChecked, setDebtorChecked] = useState(() => new Set());
   const [debtorPrintMode, setDebtorPrintMode] = useState(false);
+  const [voucherStartPos, setVoucherStartPos] = useState(1);
   const bankRef = useRef(null);
   const sysRef = useRef(null);
 
@@ -434,7 +435,8 @@ export default function DailyReconcile() {
         <span style={{ fontSize: 11, color: '#a1a1aa', fontWeight: 400 }}>
           {hasRecon ? 'Bank vs System · Auto-matched by amount' : 'Upload daily bank statement · Verify credits'}
         </span>
-        {credits && <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+        {credits && <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+          {filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
           <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : 'Print Report'}</button>
           <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>
         </div>}
@@ -683,8 +685,27 @@ export default function DailyReconcile() {
 
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
-                    <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                    <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                    {voucherStartPos === 1 ? (
+                      <>
+                        <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                        <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="dr-v-title" style={{ visibility: 'hidden' }}>CHAI JEE KIONG TRADING SDN BHD</div>
+                        <div className="dr-v-subtitle" style={{ visibility: 'hidden' }}>HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
+                          <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
+                            <div className="dr-v-box">
+                              <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
                     {[...grouped.entries()].map(([name, entries], vi) => (
                       <div key={vi} className="dr-voucher">
                         <div className="dr-v-box">
