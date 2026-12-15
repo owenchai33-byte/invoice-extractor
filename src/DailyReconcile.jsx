@@ -776,7 +776,7 @@ export default function DailyReconcile() {
                             <tr key={d.key} className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
                               <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleDebtor(d.key)} /></td>
                               <td className="dr-count-col">{j + 1}</td>
-                              <td className="dr-name">{shortName(d.bank.description)}{<div className="dr-tip">{d.bank.description}</div>}</td>
+                              <td className="dr-name">{cleanDebtorName(d.bank.description)}{<div className="dr-tip">{d.bank.description}</div>}</td>
                               <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.bank.date}</td>
                               <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{extractRef(d.bank.description)}</td>
                               <td className="dr-amt">{fmtAmt(d.bank.credit)}</td>
