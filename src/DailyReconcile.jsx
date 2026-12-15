@@ -799,28 +799,50 @@ export default function DailyReconcile() {
 
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
-                    {voucherStartPos === 1 ? (
-                      <>
-                        <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                        <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="dr-v-title" style={{ visibility: 'hidden' }}>CHAI JEE KIONG TRADING SDN BHD</div>
-                        <div className="dr-v-subtitle" style={{ visibility: 'hidden' }}>HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
-                          <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
-                            <div className="dr-v-box">
-                              <div className="dr-v-row"></div>
-                              <div className="dr-v-row"></div>
-                              <div className="dr-v-row"></div>
-                              <div className="dr-v-row"></div>
-                            </div>
-                          </div>
-                        ))}
-                      </>
-                    )}
-                    {[...grouped.entries()].map(([name, entries], vi) => (
+                    {(() => {
+                      const allVouchers = [...grouped.entries()];
+                      const perPage = 5;
+                      const firstPageCount = perPage - (voucherStartPos - 1);
+                      const pages = [];
+                      let idx = 0;
+                      const firstBatch = allVouchers.slice(0, firstPageCount);
+                      if (firstBatch.length > 0) {
+                        pages.push({ vouchers: firstBatch, skip: voucherStartPos - 1, first: true });
+                        idx = firstPageCount;
+                      }
+                      while (idx < allVouchers.length) {
+                        pages.push({ vouchers: allVouchers.slice(idx, idx + perPage), skip: 0, first: false });
+                        idx += perPage;
+                      }
+                      return pages.map((page, pi) => (
+                        <div key={pi} className={pi > 0 ? 'dr-v-page-break' : ''}>
+                          {page.first && page.skip === 0 ? (
+                            <>
+                              <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                              <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                            </>
+                          ) : page.first ? (
+                            <>
+                              <div className="dr-v-title" style={{ visibility: 'hidden' }}>CHAI JEE KIONG TRADING SDN BHD</div>
+                              <div className="dr-v-subtitle" style={{ visibility: 'hidden' }}>HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                              {Array.from({ length: page.skip }, (_, i) => (
+                                <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
+                                  <div className="dr-v-box">
+                                    <div className="dr-v-row"></div>
+                                    <div className="dr-v-row"></div>
+                                    <div className="dr-v-row"></div>
+                                    <div className="dr-v-row"></div>
+                                  </div>
+                                </div>
+                              ))}
+                            </>
+                          ) : (
+                            <>
+                              <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                              <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                            </>
+                          )}
+                          {page.vouchers.map(([name, entries], vi) => (
                       <div key={vi} className="dr-voucher">
                         <div className="dr-v-box">
                           <div className="dr-v-row">
@@ -848,6 +870,9 @@ export default function DailyReconcile() {
                         </div>
                       </div>
                     ))}
+                        </div>
+                      ));
+                    })()}
                   </div>
                 </>
               );
@@ -973,5 +998,6 @@ const CSS = `
 .dr-v-or-fill{border-bottom:1px solid #000;min-width:80px}
 .dr-v-amt-lbl{font-size:16.1px;font-weight:400}
 .dr-v-amt-val{font-size:20.9px;font-weight:700;text-align:right}
+.dr-v-page-break{page-break-before:always}
 }
 `;
