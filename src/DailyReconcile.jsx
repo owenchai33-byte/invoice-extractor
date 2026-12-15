@@ -575,9 +575,9 @@ export default function DailyReconcile() {
                   <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = reconRows.map(r => r.key); const allTicked = allKeys.every(k => checked.has(k)); setChecked(prev => { const next = new Set(prev); if (allTicked) allKeys.forEach(k => next.delete(k)); else allKeys.forEach(k => next.add(k)); return next; }); }}>✓</button></th>
                   <th className="dr-count-col">#</th>
                   <th>Payer</th>
-                  <th className="dr-amt dr-eq-col">Bank (RM)<div className="dr-col-total">{fmtAmt(recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0))}</div></th>
+                  <th className="dr-amt dr-eq-col">Bank (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</div></th>
                   <th className="dr-center dr-eq-col">Doc No</th>
-                  <th className="dr-amt dr-eq-col">System (RM)<div className="dr-col-total">{fmtAmt(recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0))}</div></th>
+                  <th className="dr-amt dr-eq-col">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
                 </tr></thead>
                 <tbody>
                   {(() => { let tickNum = 0; return reconRows.map((r, j) => {
@@ -599,34 +599,27 @@ export default function DailyReconcile() {
                   {reconRows.length === 0 && (
                     <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
                   )}
-                  {reconChecked > 0 && (
-                    <tr className="dr-ticked-total">
-                      <td colSpan={3}>Ticked ({reconChecked})</td>
-                      <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0))}</td>
-                      <td></td>
-                      <td className="dr-amt">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</td>
-                    </tr>
-                  )}
-                  <tr className="dr-total">
-                    <td colSpan={3}>Showing {reconChecked} entries · {reconChecked} verified</td>
-                    <td className="dr-amt">{fmtAmt(recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0))}</td>
-                    <td></td>
-                    <td className="dr-amt">{fmtAmt(recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0))}</td>
-                  </tr>
                   {(() => {
-                    const bankT = recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0);
-                    const sysT = recon.matched.reduce((s, m) => s + sysEntries[m.sysIdx].amount, 0);
-                    const diff = bankT - sysT;
+                    const tickedRows = reconRows.filter(r => checked.has(r.key));
+                    const tickedBankT = tickedRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0);
+                    const tickedSysT = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0);
+                    const diff = tickedBankT - tickedSysT;
                     const isMatch = Math.abs(diff) < 0.005;
-                    const label = isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Bank Over' : '⬇️ Bank Short';
+                    const label = isMatch ? '✅ Exact Match' : diff > 0 ? `⬆️ Over Received` : `⬇️ Short Received`;
                     const bg = isMatch ? '#f0fdf4' : '#fef2f2';
                     const color = isMatch ? '#166534' : '#dc2626';
-                    return (
+                    return (<>
+                      <tr className="dr-total">
+                        <td colSpan={3}>Showing {tickedRows.length} entries · {tickedRows.length} verified</td>
+                        <td className="dr-amt">{fmtAmt(tickedBankT)}</td>
+                        <td></td>
+                        <td className="dr-amt">{fmtAmt(tickedSysT)}</td>
+                      </tr>
                       <tr className="dr-variance" style={{ background: bg }}>
                         <td colSpan={3} style={{ fontWeight: 700, color, fontSize: 14 }}>{label}</td>
                         <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color, fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
                       </tr>
-                    );
+                    </>);
                   })()}
                 </tbody>
               </table>
