@@ -7,6 +7,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 const LS_BANK = 'dr_bank_v3';
 const LS_SYS = 'dr_sys_v3';
 const LS_STATE = 'dr_state_v3';
+const LS_MONTHLY = 'dr_monthly_v1';
 
 async function parseBankCredits(arrayBuffer) {
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
@@ -292,6 +293,8 @@ export default function DailyReconcile() {
   const [debtorChecked, setDebtorChecked] = useState(() => new Set());
   const [debtorPrintMode, setDebtorPrintMode] = useState(false);
   const [voucherStartPos, setVoucherStartPos] = useState(1);
+  const [monthlyData, setMonthlyData] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_MONTHLY)) || {}; } catch { return {}; } });
+  const [monthlyMonth, setMonthlyMonth] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   const bankRef = useRef(null);
   const sysRef = useRef(null);
 
@@ -313,8 +316,42 @@ export default function DailyReconcile() {
   }, [sysEntries]);
 
   useEffect(() => {
-    try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checked], filter })); } catch {}
+    try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...checked], filter: filter === 'monthly' ? 'all' : filter })); } catch {}
   }, [checked, filter]);
+
+  useEffect(() => {
+    if (!credits || !sysEntries) return;
+    const recon2 = reconcile(credits, sysEntries);
+    if (!recon2) return;
+    const allRows = [];
+    recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, key: 'm' + m.bankIdx }));
+    recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
+    recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
+    const tickedRows = allRows.filter(r => checked.has(r.key));
+    if (tickedRows.length === 0) return;
+    const bankT = tickedRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0);
+    const sysT = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0);
+    const bankDates = [...new Set(credits.map(t => t.date))];
+    bankDates.forEach(dateStr => {
+      const [dd, mm, yyyy] = dateStr.split('/');
+      if (!dd || !mm || !yyyy) return;
+      const isoDate = `${yyyy}-${mm}-${dd}`;
+      const dayTickedBank = tickedRows.filter(r => r.bankIdx != null && credits[r.bankIdx].date === dateStr).reduce((s, r) => s + credits[r.bankIdx].credit, 0);
+      const dayTickedSys = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => {
+        const sysEntry = sysEntries[r.sysIdx];
+        const [sd, sm, sy] = (sysEntry.date || '').split('/');
+        if (sd === dd && sm === mm && sy === yyyy) return s + sysEntry.amount;
+        return s;
+      }, 0);
+      if (dayTickedBank > 0 || dayTickedSys > 0) {
+        setMonthlyData(prev => {
+          const next = { ...prev, [isoDate]: { bank: Math.round(dayTickedBank * 100) / 100, sys: Math.round(dayTickedSys * 100) / 100, count: tickedRows.filter(r => r.bankIdx != null && credits[r.bankIdx].date === dateStr).length } };
+          try { localStorage.setItem(LS_MONTHLY, JSON.stringify(next)); } catch {}
+          return next;
+        });
+      }
+    });
+  }, [credits, sysEntries, checked]);
 
   const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -571,10 +608,11 @@ export default function DailyReconcile() {
             </div>
 
             <div className="dr-tabs">
-              <button className={`dr-tab${filter !== 'debtor' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>
+              <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>
               {recon.bankOnly.length > 0 && <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>Debtor Payment {recon.bankOnly.length}</button>}
+              <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>Monthly Summary</button>
             </div>
-            {filter !== 'debtor' && (
+            {filter !== 'debtor' && filter !== 'monthly' && (
               <div className="dr-sub-tabs">
                 <button className={`dr-sub-tab${filter === 'matched' ? ' active' : ''}`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
                 <button className={`dr-sub-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
@@ -582,7 +620,7 @@ export default function DailyReconcile() {
               </div>
             )}
 
-            {filter !== 'debtor' && (
+            {filter !== 'debtor' && filter !== 'monthly' && (
             <div className="dr-section">
               <table className="dr-table">
                 <thead><tr>
@@ -639,6 +677,71 @@ export default function DailyReconcile() {
               </table>
             </div>
             )}
+
+            {filter === 'monthly' && (() => {
+              const entries = Object.entries(monthlyData)
+                .filter(([date]) => date.startsWith(monthlyMonth))
+                .sort(([a], [b]) => a.localeCompare(b));
+              const totalBank = entries.reduce((s, [, d]) => s + d.bank, 0);
+              const totalSys = entries.reduce((s, [, d]) => s + d.sys, 0);
+              const diff = totalBank - totalSys;
+              const isMatch = Math.abs(diff) < 0.005;
+              const months = [...new Set(Object.keys(monthlyData).map(d => d.slice(0, 7)))].sort().reverse();
+              if (!months.includes(monthlyMonth)) months.unshift(monthlyMonth);
+              return (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <select value={monthlyMonth} onChange={e => setMonthlyMonth(e.target.value)} style={{ fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #d4d4d8' }}>
+                      {months.map(m => <option key={m} value={m}>{new Date(m + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</option>)}
+                    </select>
+                    <span style={{ fontSize: 12, color: '#71717a' }}>{entries.length} day(s) recorded</span>
+                  </div>
+                  <div className="dr-section">
+                    <table className="dr-table">
+                      <thead><tr>
+                        <th style={{ width: 32 }}>#</th>
+                        <th>Date</th>
+                        <th style={{ textAlign: 'center' }}>Entries</th>
+                        <th className="dr-amt">Bank (RM)</th>
+                        <th className="dr-amt">System (RM)</th>
+                        <th className="dr-amt">Difference</th>
+                      </tr></thead>
+                      <tbody>
+                        {entries.map(([date, d], i) => {
+                          const dayDiff = d.bank - d.sys;
+                          return (
+                            <tr key={date}>
+                              <td style={{ textAlign: 'center', color: '#71717a', fontSize: 11 }}>{i + 1}</td>
+                              <td>{date.split('-').reverse().join('/')}</td>
+                              <td style={{ textAlign: 'center' }}>{d.count}</td>
+                              <td className="dr-amt">{fmtAmt(d.bank)}</td>
+                              <td className="dr-amt">{fmtAmt(d.sys)}</td>
+                              <td className="dr-amt" style={{ color: Math.abs(dayDiff) < 0.005 ? '#166534' : dayDiff > 0 ? '#dc2626' : '#dc2626' }}>{Math.abs(dayDiff) < 0.005 ? '—' : (dayDiff > 0 ? '+' : '') + fmtAmt(dayDiff)}</td>
+                            </tr>
+                          );
+                        })}
+                        {entries.length === 0 && (
+                          <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No data for this month yet. Daily totals save automatically when you reconcile.</td></tr>
+                        )}
+                        {entries.length > 0 && (<>
+                          <tr className="dr-total">
+                            <td colSpan={2}>Monthly Total</td>
+                            <td style={{ textAlign: 'center', fontWeight: 700 }}>{entries.reduce((s, [, d]) => s + d.count, 0)}</td>
+                            <td className="dr-amt">{fmtAmt(totalBank)}</td>
+                            <td className="dr-amt">{fmtAmt(totalSys)}</td>
+                            <td className="dr-amt" style={{ fontWeight: 700 }}>{isMatch ? '—' : (diff > 0 ? '+' : '') + fmtAmt(diff)}</td>
+                          </tr>
+                          <tr className="dr-variance" style={{ background: isMatch ? '#f0fdf4' : '#fef2f2' }}>
+                            <td colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Over Received' : '⬇️ Short Received'}</td>
+                            <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                          </tr>
+                        </>)}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
 
             {filter === 'debtor' && (() => {
               const debtorRows = recon.bankOnly.map(bi => ({ idx: bi, bank: credits[bi], key: 'db' + bi }));
