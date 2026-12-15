@@ -212,7 +212,7 @@ function cleanDebtorName(desc) {
   if (afterNo) {
     name = afterNo[1]
       .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
-      .replace(/TRADING\s+S\s*B\b.*/i, '')
+      .replace(/TRADING\s+(SDN(\s*BHD)?|S\s*B).*/i, '')
       .trim();
   }
   if (!name || name.length < 3) name = full;
@@ -231,9 +231,12 @@ function cleanDebtorName(desc) {
     .replace(/\s*AND?PV\d+.*/i, '')
     .replace(/\s*AND?\s*PV\d+.*/i, '')
     .replace(/\s*PV\d+.*/i, '')
-    .replace(/I-\s*\d{7}\b.*/i, '')
+    .replace(/I-\s*\d{7}(?!\d).*/i, '')
     .replace(/\s*I-\d+.*/i, '')
     .replace(/\s*INV:?.*/i, '')
+    .replace(/\s*Sent\s+from\s+\S+.*/i, '')
+    .replace(/\s*DuitNow\s*(\(.*?\))?.*/i, '')
+    .replace(/\s*\(Transfer\).*/i, '')
     .replace(/\s*\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*(\s+and\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*)?\s*\d*\s*(Bills?)?\s*$/gi, '')
     .replace(/\s*\d+\s*(Bills?)\b.*/i, '')
     .replace(/\s*\d{4,}\s*$/i, '')
@@ -241,6 +244,17 @@ function cleanDebtorName(desc) {
     .replace(/[-\s]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  if (name.length > 6) {
+    const half = Math.floor(name.length / 2);
+    for (let len = half + 4; len >= 4; len--) {
+      const tail = name.slice(-len);
+      const head = name.slice(0, name.length - len);
+      if (head.endsWith(tail) || head.replace(/\s+/g, '').endsWith(tail.replace(/\s+/g, ''))) {
+        name = head.trim();
+        break;
+      }
+    }
+  }
   return name || shortName(desc);
 }
 
@@ -252,7 +266,7 @@ function extractRef(desc) {
 
 function extractInvoice(desc) {
   const full = desc.replace(/\n/g, ' ');
-  const m7 = full.match(/I-\s*(\d{7})\b/i);
+  const m7 = full.match(/I-\s*(\d{7})(?!\d)/i);
   if (m7) return 'I-' + m7[1];
   const m = full.match(/\b(I-\d+)\b/i);
   return m ? m[1] : '';
@@ -705,21 +719,19 @@ export default function DailyReconcile() {
                     {[...grouped.entries()].map(([name, entries], vi) => (
                       <div key={vi} className="dr-voucher">
                         <div className="dr-v-box">
+                          <div className="dr-v-row">
+                            <span className="dr-v-lbl">DATE:</span>
+                            <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
+                            <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                            <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                          </div>
                           {entries.map((d, ei) => (
-                            <Fragment key={ei}>
-                              <div className="dr-v-row">
-                                <span className="dr-v-lbl">DATE:</span>
-                                <span className="dr-v-fill" style={{ fontWeight: 700 }}>{d.bank.date}</span>
-                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
-                                <span className="dr-v-or-prefix">OR-{(() => { const p = d.bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
-                              </div>
-                              <div className="dr-v-row">
-                                <span className="dr-v-lbl">REF NO.:</span>
-                                <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
-                                <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
-                                <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
-                              </div>
-                            </Fragment>
+                            <div key={ei} className="dr-v-row">
+                              <span className="dr-v-lbl">REF NO.:</span>
+                              <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                              <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                              <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                            </div>
                           ))}
                           <div className="dr-v-row">
                             <span className="dr-v-lbl">RECEIVED FROM:</span>
