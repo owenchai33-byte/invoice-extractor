@@ -448,7 +448,7 @@ export default function DailyReconcile() {
         <h2>POS DAILY DUITNOW RECONCILIATION REPORT</h2>
         {hasRecon && <div>Date: {dates.join(', ')}</div>}
         {credits && !sysEntries && <div>Date: {activeDate}</div>}
-        {hasRecon && <div>{recon.matched.length} matched — Bank: {fmtAmt(recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0))} · System: {fmtAmt(sysEntries.reduce((s, e) => s + e.amount, 0))}</div>}
+        {hasRecon && (() => { const tickedRows = reconRows.filter(r => checked.has(r.key)); const tBank = tickedRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0); const tSys = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0); return <div>{tickedRows.length} matched — Bank: {fmtAmt(tBank)} · System: {fmtAmt(tSys)}</div>; })()}
         {credits && !sysEntries && <div>{manualChecked}/{filtered.length} verified</div>}
         <div style={{ fontSize: 8, color: '#71717a' }}>Printed: {new Date().toLocaleDateString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
       </div>
