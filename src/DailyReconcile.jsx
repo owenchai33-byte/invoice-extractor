@@ -811,6 +811,7 @@ export default function DailyReconcile() {
                               <div className="dr-v-row"></div>
                               <div className="dr-v-row"></div>
                               <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
                             </div>
                           </div>
                         ))}
