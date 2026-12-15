@@ -247,12 +247,13 @@ function cleanDebtorName(desc) {
     .replace(/\s+/g, ' ')
     .trim();
   if (name.length > 6) {
-    const half = Math.floor(name.length / 2);
+    const upper = name.toUpperCase();
+    const half = Math.floor(upper.length / 2);
     for (let len = half + 4; len >= 4; len--) {
-      const tail = name.slice(-len);
-      const head = name.slice(0, name.length - len);
+      const tail = upper.slice(-len);
+      const head = upper.slice(0, upper.length - len);
       if (head.endsWith(tail) || head.replace(/\s+/g, '').endsWith(tail.replace(/\s+/g, ''))) {
-        name = head.trim();
+        name = name.slice(0, name.length - len).trim();
         break;
       }
     }
@@ -799,80 +800,58 @@ export default function DailyReconcile() {
 
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
-                    {(() => {
-                      const allVouchers = [...grouped.entries()];
-                      const perPage = 5;
-                      const firstPageCount = perPage - (voucherStartPos - 1);
-                      const pages = [];
-                      let idx = 0;
-                      const firstBatch = allVouchers.slice(0, firstPageCount);
-                      if (firstBatch.length > 0) {
-                        pages.push({ vouchers: firstBatch, skip: voucherStartPos - 1, first: true });
-                        idx = firstPageCount;
-                      }
-                      while (idx < allVouchers.length) {
-                        pages.push({ vouchers: allVouchers.slice(idx, idx + perPage), skip: 0, first: false });
-                        idx += perPage;
-                      }
-                      return pages.map((page, pi) => (
-                        <div key={pi} className={pi > 0 ? 'dr-v-page-break' : ''}>
-                          {page.first && page.skip === 0 ? (
-                            <>
-                              <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                              <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                            </>
-                          ) : page.first ? (
-                            <>
-                              <div className="dr-v-title" style={{ visibility: 'hidden' }}>CHAI JEE KIONG TRADING SDN BHD</div>
-                              <div className="dr-v-subtitle" style={{ visibility: 'hidden' }}>HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                              {Array.from({ length: page.skip }, (_, i) => (
-                                <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
-                                  <div className="dr-v-box">
-                                    <div className="dr-v-row"></div>
-                                    <div className="dr-v-row"></div>
-                                    <div className="dr-v-row"></div>
-                                    <div className="dr-v-row"></div>
-                                  </div>
+                    <table className="dr-v-table">
+                      <thead><tr><td>
+                        <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                        <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                      </td></tr></thead>
+                      <tbody>
+                        {voucherStartPos > 1 && (
+                          <tr><td>
+                            {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
+                              <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
+                                <div className="dr-v-box">
+                                  <div className="dr-v-row"></div>
+                                  <div className="dr-v-row"></div>
+                                  <div className="dr-v-row"></div>
+                                  <div className="dr-v-row"></div>
                                 </div>
-                              ))}
-                            </>
-                          ) : (
-                            <>
-                              <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                              <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                            </>
-                          )}
-                          {page.vouchers.map(([name, entries], vi) => (
-                      <div key={vi} className="dr-voucher">
-                        <div className="dr-v-box">
-                          <div className="dr-v-row">
-                            <span className="dr-v-lbl">DATE:</span>
-                            <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
-                            <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
-                            <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
-                          </div>
-                          {entries.map((d, ei) => (
-                            <div key={ei} className="dr-v-row">
-                              <span className="dr-v-lbl">REF NO.:</span>
-                              <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
-                              <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
-                              <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                              </div>
+                            ))}
+                          </td></tr>
+                        )}
+                        {[...grouped.entries()].map(([name, entries], vi) => (
+                          <tr key={vi}><td>
+                            <div className="dr-voucher">
+                              <div className="dr-v-box">
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">DATE:</span>
+                                  <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
+                                  <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                  <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                                </div>
+                                {entries.map((d, ei) => (
+                                  <div key={ei} className="dr-v-row">
+                                    <span className="dr-v-lbl">REF NO.:</span>
+                                    <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                                  </div>
+                                ))}
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
+                                </div>
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">INVOICE NO.:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
+                                </div>
+                              </div>
                             </div>
-                          ))}
-                          <div className="dr-v-row">
-                            <span className="dr-v-lbl">RECEIVED FROM:</span>
-                            <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
-                          </div>
-                          <div className="dr-v-row">
-                            <span className="dr-v-lbl">INVOICE NO.:</span>
-                            <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                        </div>
-                      ));
-                    })()}
+                          </td></tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </>
               );
@@ -998,6 +977,9 @@ const CSS = `
 .dr-v-or-fill{border-bottom:1px solid #000;min-width:80px}
 .dr-v-amt-lbl{font-size:16.1px;font-weight:400}
 .dr-v-amt-val{font-size:20.9px;font-weight:700;text-align:right}
-.dr-v-page-break{page-break-before:always}
+.dr-v-table{width:100%;border-collapse:collapse}
+.dr-v-table td{padding:0;border:none}
+.dr-v-table thead{display:table-header-group}
+.dr-v-table tr{page-break-inside:avoid}
 }
 `;
