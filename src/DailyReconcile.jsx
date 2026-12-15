@@ -214,6 +214,7 @@ function cleanDebtorName(desc) {
     name = afterNo[1]
       .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
       .replace(/(TRADING\s+(SDN(\s*BHD)?|S\s*B)).*/i, '$1')
+      .replace(/(\bSDN(\s*BHD)?).+/i, '$1')
       .trim();
   }
   if (!name || name.length < 3) name = full;
