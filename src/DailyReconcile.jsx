@@ -800,26 +800,56 @@ export default function DailyReconcile() {
 
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
+                    {voucherStartPos > 1 ? (
+                      <>
+                        <div className="dr-v-title" style={{ visibility: 'hidden' }}>CHAI JEE KIONG TRADING SDN BHD</div>
+                        <div className="dr-v-subtitle" style={{ visibility: 'hidden' }}>HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
+                          <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
+                            <div className="dr-v-box">
+                              <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
+                              <div className="dr-v-row"></div>
+                            </div>
+                          </div>
+                        ))}
+                        {[...grouped.entries()].map(([name, entries], vi) => (
+                          <div key={vi} className="dr-voucher">
+                            <div className="dr-v-box">
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">DATE:</span>
+                                <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
+                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                              </div>
+                              {entries.map((d, ei) => (
+                                <div key={ei} className="dr-v-row">
+                                  <span className="dr-v-lbl">REF NO.:</span>
+                                  <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                                  <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                  <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                                </div>
+                              ))}
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
+                              </div>
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">INVOICE NO.:</span>
+                                <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    ) : (
                     <table className="dr-v-table">
                       <thead><tr><td>
                         <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                         <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                       </td></tr></thead>
                       <tbody>
-                        {voucherStartPos > 1 && (
-                          <tr><td>
-                            {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
-                              <div key={'skip' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
-                                <div className="dr-v-box">
-                                  <div className="dr-v-row"></div>
-                                  <div className="dr-v-row"></div>
-                                  <div className="dr-v-row"></div>
-                                  <div className="dr-v-row"></div>
-                                </div>
-                              </div>
-                            ))}
-                          </td></tr>
-                        )}
                         {[...grouped.entries()].map(([name, entries], vi) => (
                           <tr key={vi}><td>
                             <div className="dr-voucher">
@@ -852,6 +882,7 @@ export default function DailyReconcile() {
                         ))}
                       </tbody>
                     </table>
+                    )}
                   </div>
                 </>
               );
