@@ -8,6 +8,7 @@ const LS_BANK = 'dr_bank_v3';
 const LS_SYS = 'dr_sys_v3';
 const LS_STATE = 'dr_state_v3';
 const LS_MONTHLY = 'dr_monthly_v1';
+const LS_MANUAL = 'dr_manual_v1';
 
 async function parseBankCredits(arrayBuffer) {
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
@@ -222,6 +223,25 @@ function reconcile(bankCredits, sysEntries) {
   return { matched, bankOnly: bankOnly.filter(bi => !usedBank.has(bi)), sysOnly: sysOnly.filter(si => !usedSys.has(si)) };
 }
 
+function effectiveRecon(credits, sysEntries, autoOn, manuals) {
+  if (!credits || !sysEntries) return null;
+  const raw = autoOn ? reconcile(credits, sysEntries) : { matched: [], bankOnly: credits.map((_, i) => i), sysOnly: sysEntries.map((_, i) => i) };
+  manuals.forEach((mm, mi) => {
+    const bankValid = mm.bankIdxs.every(bi => raw.bankOnly.includes(bi));
+    const sysValid = raw.sysOnly.includes(mm.sysIdx);
+    if (!bankValid || !sysValid) return;
+    const bankTotal = mm.bankIdxs.reduce((s, bi) => s + credits[bi].credit, 0);
+    const diff = Math.round((bankTotal - sysEntries[mm.sysIdx].amount) * 100) / 100;
+    raw.matched.push({ bankIdx: mm.bankIdxs[0], sysIdx: mm.sysIdx, manual: true, diff, mmIdx: mi });
+    for (let i = 1; i < mm.bankIdxs.length; i++) {
+      raw.matched.push({ bankIdx: mm.bankIdxs[i], sysIdx: null, splitDocNo: sysEntries[mm.sysIdx].docNo, manual: true, mmIdx: mi });
+    }
+    raw.bankOnly = raw.bankOnly.filter(bi => !mm.bankIdxs.includes(bi));
+    raw.sysOnly = raw.sysOnly.filter(si => si !== mm.sysIdx);
+  });
+  return raw;
+}
+
 function safeGet(key) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
 }
@@ -333,6 +353,10 @@ export default function DailyReconcile() {
   const [voucherStartPos, setVoucherStartPos] = useState(1);
   const [monthlyData, setMonthlyData] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_MONTHLY)) || {}; } catch { return {}; } });
   const [monthlyMonth, setMonthlyMonth] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+  const [manualMatches, setManualMatches] = useState(() => safeGet(LS_MANUAL) || []);
+  const [autoMatchOn, setAutoMatchOn] = useState(() => { try { const v = localStorage.getItem('dr_auto_match'); return v === null ? true : v === 'true'; } catch { return true; } });
+  const [selBank, setSelBank] = useState(() => new Set());
+  const [selSys, setSelSys] = useState(null);
   const bankRef = useRef(null);
   const sysRef = useRef(null);
 
@@ -358,8 +382,16 @@ export default function DailyReconcile() {
   }, [checked, filter]);
 
   useEffect(() => {
+    try { localStorage.setItem(LS_MANUAL, JSON.stringify(manualMatches)); } catch {}
+  }, [manualMatches]);
+
+  useEffect(() => {
+    try { localStorage.setItem('dr_auto_match', String(autoMatchOn)); } catch {}
+  }, [autoMatchOn]);
+
+  useEffect(() => {
     if (!credits || !sysEntries) return;
-    const recon2 = reconcile(credits, sysEntries);
+    const recon2 = effectiveRecon(credits, sysEntries, autoMatchOn, manualMatches);
     if (!recon2) return;
     const allRows = [];
     recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
@@ -389,7 +421,7 @@ export default function DailyReconcile() {
         });
       }
     });
-  }, [credits, sysEntries, checked]);
+  }, [credits, sysEntries, checked, manualMatches, autoMatchOn]);
 
   const handleBankFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -412,6 +444,7 @@ export default function DailyReconcile() {
         setError('No credit transactions found in this PDF.');
       } else {
         setCredits(all);
+        setManualMatches([]); setSelBank(new Set()); setSelSys(null);
         try { localStorage.setItem(LS_BANK, JSON.stringify(all)); } catch {}
         const newChecked = new Set(all.map((_, i) => 'b' + i));
         setChecked(newChecked);
@@ -440,6 +473,7 @@ export default function DailyReconcile() {
         setError('No DuitNow entries found in this PDF.');
       } else {
         setSysEntries(all);
+        setManualMatches([]); setSelBank(new Set()); setSelSys(null);
         try { localStorage.setItem(LS_SYS, JSON.stringify(all)); } catch {}
         setFilter('all');
         const r = reconcile(credits, all);
@@ -475,8 +509,34 @@ export default function DailyReconcile() {
 
   const toggleCheck = (key) => setChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
 
+  const doManualMatch = () => {
+    const bankIdxs = [...selBank];
+    const si = selSys;
+    setManualMatches(prev => [...prev, { bankIdxs, sysIdx: si }]);
+    setChecked(prev => {
+      const next = new Set(prev);
+      bankIdxs.forEach(bi => { next.delete('b' + bi); next.add('m' + bi); });
+      next.delete('s' + si);
+      return next;
+    });
+    setSelBank(new Set());
+    setSelSys(null);
+  };
+
+  const doUnmatch = (mmIdx) => {
+    const mm = manualMatches[mmIdx];
+    if (!mm) return;
+    setManualMatches(prev => prev.filter((_, i) => i !== mmIdx));
+    setChecked(prev => {
+      const next = new Set(prev);
+      mm.bankIdxs.forEach(bi => { next.delete('m' + bi); next.add('b' + bi); });
+      next.add('s' + mm.sysIdx);
+      return next;
+    });
+  };
+
   const hasRecon = credits && sysEntries;
-  const recon = hasRecon ? reconcile(credits, sysEntries) : null;
+  const recon = hasRecon ? effectiveRecon(credits, sysEntries, autoMatchOn, manualMatches) : null;
 
   const dates = credits ? [...new Set(credits.map(t => t.date))] : [];
   const sysDates = sysEntries ? [...new Set(sysEntries.map(e => e.date))] : [];
@@ -493,7 +553,7 @@ export default function DailyReconcile() {
   if (recon) {
     const { matched, bankOnly, sysOnly } = recon;
     if (filter === 'all' || filter === 'matched') {
-      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
+      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, manual: m.manual, diff: m.diff, mmIdx: m.mmIdx, key: 'm' + m.bankIdx }));
     }
     if (filter === 'all' || filter === 'bankOnly') {
       bankOnly.forEach(bi => reconRows.push({ type: 'bankOnly', bankIdx: bi, key: 'b' + bi }));
@@ -654,7 +714,7 @@ export default function DailyReconcile() {
                 return savedDates.length > 0 ? <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 8, alignSelf: 'center' }}>✓ Saved {savedDates.join(', ')}</span> : null;
               })()}
               <button style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 10px', borderRadius: 6, border: '1px solid #d97706', background: '#fffbeb', color: '#92400e', cursor: 'pointer', alignSelf: 'center' }} onClick={() => {
-                const recon2 = reconcile(credits, sysEntries);
+                const recon2 = effectiveRecon(credits, sysEntries, autoMatchOn, manualMatches);
                 if (!recon2) return;
                 const allRows = [];
                 recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
@@ -682,6 +742,11 @@ export default function DailyReconcile() {
                 <button className={`dr-sub-tab${filter === 'matched' ? ' active' : ''}`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
                 <button className={`dr-sub-tab${filter === 'bankOnly' ? ' active' : ''}`} onClick={() => setFilter('bankOnly')}>Bank Only {recon.bankOnly.length}</button>
                 <button className={`dr-sub-tab${filter === 'sysOnly' ? ' active' : ''}${recon.sysOnly.length > 0 ? ' warn' : ''}`} onClick={() => setFilter('sysOnly')}>System Only {recon.sysOnly.length}</button>
+                <label style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#71717a', cursor: 'pointer', userSelect: 'none' }}>
+                  <input type="checkbox" checked={autoMatchOn} onChange={e => setAutoMatchOn(e.target.checked)} style={{ accentColor: '#059669' }} />
+                  Auto-match
+                </label>
+                {manualMatches.length > 0 && <span style={{ fontSize: 11, color: '#7c3aed' }}>{manualMatches.length} manual</span>}
               </div>
             )}
 
@@ -702,13 +767,26 @@ export default function DailyReconcile() {
                     if (isTicked) tickNum++;
                     const bank = r.bankIdx != null ? credits[r.bankIdx] : null;
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
+                    const isBankSel = r.type === 'bankOnly' && selBank.has(r.bankIdx);
+                    const isSysSel = r.type === 'sysOnly' && selSys === r.sysIdx;
                     return (
-                      <tr key={r.key} className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}`}>
+                      <tr key={r.key}
+                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}`}
+                        onClick={() => {
+                          if (r.type === 'bankOnly') setSelBank(prev => { const next = new Set(prev); if (next.has(r.bankIdx)) next.delete(r.bankIdx); else next.add(r.bankIdx); return next; });
+                          else if (r.type === 'sysOnly') setSelSys(prev => prev === r.sysIdx ? null : r.sysIdx);
+                        }}
+                        style={{ cursor: (r.type === 'bankOnly' || r.type === 'sysOnly') ? 'pointer' : undefined }}
+                      >
                         <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : (r.splitDocNo || '—')}</td>
+                        <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>
+                          {sys ? sys.docNo : (r.splitDocNo || '—')}
+                          {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
+                          {r.manual && r.sysIdx != null && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
+                        </td>
                         <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                       </tr>
                     );
@@ -741,6 +819,26 @@ export default function DailyReconcile() {
                 </tbody>
               </table>
             </div>
+            )}
+
+            {(selBank.size > 0 || selSys !== null) && (
+              <div className="dr-match-bar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, flexWrap: 'wrap' }}>
+                  {selBank.size > 0 && <span>🏦 {selBank.size} bank ({fmtAmt([...selBank].reduce((s, bi) => s + credits[bi].credit, 0))})</span>}
+                  {selSys !== null && <span>📊 {sysEntries[selSys].docNo} ({fmtAmt(sysEntries[selSys].amount)})</span>}
+                  {selBank.size > 0 && selSys !== null && (() => {
+                    const bankTotal = [...selBank].reduce((s, bi) => s + credits[bi].credit, 0);
+                    const d = Math.round((bankTotal - sysEntries[selSys].amount) * 100) / 100;
+                    return <span style={{ fontWeight: 700, color: Math.abs(d) < 0.005 ? '#166534' : '#b45309' }}>
+                      Diff: {Math.abs(d) < 0.005 ? 'Exact' : (d > 0 ? '+' : '') + d.toFixed(2)}
+                    </span>;
+                  })()}
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+                  {selBank.size > 0 && selSys !== null && <button className="dr-match-btn" onClick={doManualMatch}>✓ Match</button>}
+                  <button className="dr-match-cancel" onClick={() => { setSelBank(new Set()); setSelSys(null); }}>✕ Clear</button>
+                </div>
+              </div>
             )}
 
             {filter === 'monthly' && (() => {
@@ -1024,6 +1122,16 @@ const CSS = `
 .dr-row-matched{}
 .dr-row-bankOnly td{background:#fefce8}
 .dr-row-sysOnly td{background:#fef2f2}
+.dr-sel-bank td{background:#dbeafe!important;border-left:3px solid #2563eb}
+.dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
+.dr-row-manual td{background:#faf5ff}
+.dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
+.dr-match-btn:hover{background:#047857}
+.dr-match-cancel{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid #d4d4d8;background:#fff;color:#71717a}
+.dr-match-cancel:hover{background:#f4f4f5}
+.dr-unmatch{border:none;background:transparent;color:#dc2626;cursor:pointer;font-size:14px;padding:0 4px;margin-left:4px;line-height:1;vertical-align:middle}
+.dr-unmatch:hover{color:#991b1b}
 .dr-name{position:relative;max-width:280px;cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dr-name:hover .dr-tip{display:block}
 .dr-tip{display:none;position:absolute;right:0;top:100%;z-index:100;background:#18181b;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;max-width:400px;box-shadow:0 4px 12px rgba(0,0,0,.15);pointer-events:none;line-height:1.5}
@@ -1046,7 +1154,8 @@ const CSS = `
 .dr-print-header div{font-size:13.4px;color:#3f3f46;margin:1px 0}
 .dr-body{padding:0!important;overflow:visible!important}
 .dr-summary,.dr-recon-summary{display:none!important}
-.dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-sub-tabs,.dr-dual-upload,.dr-privacy,.dr-check{display:none!important}
+.dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-sub-tabs,.dr-dual-upload,.dr-privacy,.dr-check,.dr-match-bar,.dr-unmatch{display:none!important}
+.dr-sel-bank td,.dr-sel-sys td,.dr-row-manual td{background:none!important;border-left:none!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
