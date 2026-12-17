@@ -133,8 +133,8 @@ const SECTIONS = [
   { id: 'af', label: 'Account & Finance', tabs: [
     { id: 'invoice', label: 'Payment Summary' },
     { id: 'merchant', label: 'POS Merchant Report' },
-    { id: 'bankrecon', label: 'Bank Recon' },
-    { id: 'dailyrecon', label: 'Daily Reconcile' },
+    { id: 'bankrecon', label: 'Monthly Bank' },
+    { id: 'dailyrecon', label: 'Daily Bank' },
     { id: 'bevfoc', label: 'Beverage FOC' },
     { id: 'einvoice', label: 'e-Invoice' },
     { id: 'debtorsummary', label: 'Debtor Summary' },

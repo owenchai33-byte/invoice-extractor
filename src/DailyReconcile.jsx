@@ -613,6 +613,33 @@ export default function DailyReconcile() {
               <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>
               {recon.bankOnly.length > 0 && <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>Debtor Payment {recon.bankOnly.length}</button>}
               <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>Monthly Summary</button>
+              {(() => {
+                const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
+                return savedDates.length > 0 ? <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 8, alignSelf: 'center' }}>✓ Saved {savedDates.join(', ')}</span> : null;
+              })()}
+              <button style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 10px', borderRadius: 6, border: '1px solid #d97706', background: '#fffbeb', color: '#92400e', cursor: 'pointer', alignSelf: 'center' }} onClick={() => {
+                const recon2 = reconcile(credits, sysEntries);
+                if (!recon2) return;
+                const allRows = [];
+                recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, key: 'm' + m.bankIdx }));
+                recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
+                recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
+                const tickedRows = allRows.filter(r => checked.has(r.key));
+                if (tickedRows.length === 0) { alert('No ticked entries to save'); return; }
+                const bankDates = [...new Set(credits.map(t => t.date))];
+                const updated = { ...monthlyData };
+                bankDates.forEach(dateStr => {
+                  const [dd, mm, yyyy] = dateStr.split('/');
+                  if (!dd || !mm || !yyyy) return;
+                  const isoDate = `${yyyy}-${mm}-${dd}`;
+                  const dayTickedBank = tickedRows.filter(r => r.bankIdx != null && credits[r.bankIdx].date === dateStr).reduce((s, r) => s + credits[r.bankIdx].credit, 0);
+                  const dayTickedSys = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => { const se = sysEntries[r.sysIdx]; const [sd, sm, sy] = (se.date || '').split('/'); return sd === dd && sm === mm && sy === yyyy ? s + se.amount : s; }, 0);
+                  if (dayTickedBank > 0 || dayTickedSys > 0) updated[isoDate] = { bank: Math.round(dayTickedBank * 100) / 100, sys: Math.round(dayTickedSys * 100) / 100, count: tickedRows.filter(r => r.bankIdx != null && credits[r.bankIdx].date === dateStr).length };
+                });
+                setMonthlyData(updated);
+                try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {}
+                alert('Saved to Monthly ✓');
+              }}>Save to Monthly</button>
             </div>
             {filter !== 'debtor' && filter !== 'monthly' && (
               <div className="dr-sub-tabs">
@@ -815,44 +842,34 @@ export default function DailyReconcile() {
                             </div>
                           </div>
                         ))}
-                        <table className="dr-v-table">
-                          <thead><tr><td>
-                            <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                            <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                          </td></tr></thead>
-                          <tbody>
-                            {[...grouped.entries()].map(([name, entries], vi) => (
-                              <tr key={vi}><td>
-                                <div className="dr-voucher">
-                                  <div className="dr-v-box">
-                                    <div className="dr-v-row">
-                                      <span className="dr-v-lbl">DATE:</span>
-                                      <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
-                                      <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
-                                      <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
-                                    </div>
-                                    {entries.map((d, ei) => (
-                                      <div key={ei} className="dr-v-row">
-                                        <span className="dr-v-lbl">REF NO.:</span>
-                                        <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
-                                        <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
-                                        <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
-                                      </div>
-                                    ))}
-                                    <div className="dr-v-row">
-                                      <span className="dr-v-lbl">RECEIVED FROM:</span>
-                                      <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
-                                    </div>
-                                    <div className="dr-v-row">
-                                      <span className="dr-v-lbl">INVOICE NO.:</span>
-                                      <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
-                                    </div>
-                                  </div>
+                        {[...grouped.entries()].map(([name, entries], vi) => (
+                          <div key={vi} className="dr-voucher">
+                            <div className="dr-v-box">
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">DATE:</span>
+                                <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
+                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                              </div>
+                              {entries.map((d, ei) => (
+                                <div key={ei} className="dr-v-row">
+                                  <span className="dr-v-lbl">REF NO.:</span>
+                                  <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                                  <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                  <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
                                 </div>
-                              </td></tr>
-                            ))}
-                          </tbody>
-                        </table>
+                              ))}
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
+                              </div>
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">INVOICE NO.:</span>
+                                <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </>
                     ) : (
                     <table className="dr-v-table">
