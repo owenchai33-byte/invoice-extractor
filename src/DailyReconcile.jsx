@@ -234,12 +234,13 @@ function effectiveRecon(credits, sysEntries, autoOn, manuals) {
     const bankTotal = mm.bankIdxs.reduce((s, bi) => s + credits[bi].credit, 0);
     const sysTotal = sysIdxs.reduce((s, si) => s + sysEntries[si].amount, 0);
     const diff = Math.round((bankTotal - sysTotal) * 100) / 100;
-    raw.matched.push({ bankIdx: mm.bankIdxs[0], sysIdx: sysIdxs[0], manual: true, diff, mmIdx: mi });
-    for (let i = 1; i < mm.bankIdxs.length; i++) {
-      raw.matched.push({ bankIdx: mm.bankIdxs[i], sysIdx: null, manual: true, mmIdx: mi });
-    }
-    for (let i = 1; i < sysIdxs.length; i++) {
-      raw.matched.push({ bankIdx: null, sysIdx: sysIdxs[i], manual: true, mmIdx: mi });
+    const maxLen = Math.max(mm.bankIdxs.length, sysIdxs.length);
+    for (let i = 0; i < maxLen; i++) {
+      raw.matched.push({
+        bankIdx: i < mm.bankIdxs.length ? mm.bankIdxs[i] : null,
+        sysIdx: i < sysIdxs.length ? sysIdxs[i] : null,
+        manual: true, diff: i === 0 ? diff : undefined, mmIdx: mi
+      });
     }
     raw.bankOnly = raw.bankOnly.filter(bi => !mm.bankIdxs.includes(bi));
     raw.sysOnly = raw.sysOnly.filter(si => !sysIdxs.includes(si));
@@ -522,7 +523,7 @@ export default function DailyReconcile() {
       const next = new Set(prev);
       bankIdxs.forEach(bi => { next.delete('b' + bi); next.add('m' + bi); });
       sysIdxs.forEach(si => next.delete('s' + si));
-      sysIdxs.slice(1).forEach(si => next.add('ms' + si));
+      for (let i = bankIdxs.length; i < sysIdxs.length; i++) next.add('ms' + sysIdxs[i]);
       return next;
     });
     setSelBank(new Set());
@@ -830,28 +831,26 @@ export default function DailyReconcile() {
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && !isManualPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
-                            {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
-                              <>
-                                {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <div key={k}>{sysEntries[si].docNo} <span style={{ fontSize: 10, color: '#a1a1aa' }}>({fmtAmt(sysEntries[si].amount)})</span></div>
-                                ))}
-                                <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600, marginTop: 2 }}>{manualGroupInfo.get(j).bankCount} pymt → {manualGroupInfo.get(j).sysCount} bill{manualGroupInfo.get(j).sysCount !== 1 ? 's' : ''}</div>
-                                {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
-                                <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>
-                              </>
-                            ) : (
-                              <>
-                                {sys ? sys.docNo : (r.splitDocNo || '—')}
-                                {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
-                                {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
-                                {r.manual && !isFirstSplit && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
-                              </>
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit && !r.manual ? 'middle' : undefined }}>
+                            {sys ? sys.docNo : (r.splitDocNo || '—')}
+                            {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
+                            {isFirstSplit && r.manual && manualGroupInfo.has(j) && (
+                              <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600, marginTop: 2 }}>{manualGroupInfo.get(j).bankCount} pymt → {manualGroupInfo.get(j).sysCount} bill{manualGroupInfo.get(j).sysCount !== 1 ? 's' : ''}</div>
                             )}
+                            {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
+                            {r.manual && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
                           </td>
                         )}
-                        {!isSplitPart && (
+                        {isManualPart && (
+                          <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>
+                            {sys ? sys.docNo : '—'}
+                          </td>
+                        )}
+                        {!isSplitPart && !isManualPart && (
                           <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
+                        )}
+                        {isManualPart && (
+                          <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                         )}
                       </tr>
                     );
@@ -1192,9 +1191,9 @@ const CSS = `
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-manual td{background:#faf5ff}
 .dr-row-split td{border-bottom:1px dashed #c4b5fd}
-.dr-manual-first td:nth-child(4){border-left:3px solid #7c3aed;border-top:3px solid #7c3aed;border-top-left-radius:6px}
-.dr-manual-mid td:nth-child(4){border-left:3px solid #7c3aed}
-.dr-manual-last td:nth-child(4){border-left:3px solid #7c3aed;border-bottom:3px solid #7c3aed;border-bottom-left-radius:6px}
+.dr-manual-first td:nth-child(5){border-left:3px solid #7c3aed;border-top:3px solid #7c3aed;border-top-left-radius:6px}
+.dr-manual-mid td:nth-child(5){border-left:3px solid #7c3aed}
+.dr-manual-last td:nth-child(5){border-left:3px solid #7c3aed;border-bottom:3px solid #7c3aed;border-bottom-left-radius:6px}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
 .dr-match-btn:hover{background:#047857}
