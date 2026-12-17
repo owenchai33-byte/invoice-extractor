@@ -189,7 +189,37 @@ function reconcile(bankCredits, sysEntries) {
   }
 
   const sysOnly = sysEntries.map((_, i) => i).filter(i => !usedSys.has(i));
-  return { matched, bankOnly, sysOnly };
+  const usedBank = new Set();
+  for (const si of [...sysOnly]) {
+    const sysAmt = sysEntries[si].amount;
+    let found = false;
+    for (let a = 0; a < bankOnly.length && !found; a++) {
+      if (usedBank.has(bankOnly[a])) continue;
+      for (let b = a + 1; b < bankOnly.length && !found; b++) {
+        if (usedBank.has(bankOnly[b])) continue;
+        if (Math.abs(bankCredits[bankOnly[a]].credit + bankCredits[bankOnly[b]].credit - sysAmt) < 0.05) {
+          matched.push({ bankIdx: bankOnly[a], sysIdx: si });
+          matched.push({ bankIdx: bankOnly[b], sysIdx: null, splitDocNo: sysEntries[si].docNo });
+          usedBank.add(bankOnly[a]); usedBank.add(bankOnly[b]); usedSys.add(si); found = true;
+        }
+      }
+      if (found) break;
+      for (let b = a + 1; b < bankOnly.length && !found; b++) {
+        if (usedBank.has(bankOnly[b])) continue;
+        for (let c = b + 1; c < bankOnly.length && !found; c++) {
+          if (usedBank.has(bankOnly[c])) continue;
+          if (Math.abs(bankCredits[bankOnly[a]].credit + bankCredits[bankOnly[b]].credit + bankCredits[bankOnly[c]].credit - sysAmt) < 0.05) {
+            matched.push({ bankIdx: bankOnly[a], sysIdx: si });
+            matched.push({ bankIdx: bankOnly[b], sysIdx: null, splitDocNo: sysEntries[si].docNo });
+            matched.push({ bankIdx: bankOnly[c], sysIdx: null, splitDocNo: sysEntries[si].docNo });
+            usedBank.add(bankOnly[a]); usedBank.add(bankOnly[b]); usedBank.add(bankOnly[c]); usedSys.add(si); found = true;
+          }
+        }
+      }
+    }
+  }
+
+  return { matched, bankOnly: bankOnly.filter(bi => !usedBank.has(bi)), sysOnly: sysOnly.filter(si => !usedSys.has(si)) };
 }
 
 function safeGet(key) {
@@ -332,7 +362,7 @@ export default function DailyReconcile() {
     const recon2 = reconcile(credits, sysEntries);
     if (!recon2) return;
     const allRows = [];
-    recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, key: 'm' + m.bankIdx }));
+    recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
     recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
     recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
     const tickedRows = allRows.filter(r => checked.has(r.key));
@@ -463,7 +493,7 @@ export default function DailyReconcile() {
   if (recon) {
     const { matched, bankOnly, sysOnly } = recon;
     if (filter === 'all' || filter === 'matched') {
-      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, key: 'm' + m.bankIdx }));
+      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
     }
     if (filter === 'all' || filter === 'bankOnly') {
       bankOnly.forEach(bi => reconRows.push({ type: 'bankOnly', bankIdx: bi, key: 'b' + bi }));
@@ -627,7 +657,7 @@ export default function DailyReconcile() {
                 const recon2 = reconcile(credits, sysEntries);
                 if (!recon2) return;
                 const allRows = [];
-                recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, key: 'm' + m.bankIdx }));
+                recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
                 recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
                 recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
                 const tickedRows = allRows.filter(r => checked.has(r.key));
@@ -678,7 +708,7 @@ export default function DailyReconcile() {
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
+                        <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : (r.splitDocNo || '—')}</td>
                         <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                       </tr>
                     );
