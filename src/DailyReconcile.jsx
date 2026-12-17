@@ -211,11 +211,17 @@ function cleanDebtorName(desc) {
   let name = '';
   const afterNo = full.match(/NO:\d+\s*(.*)/i);
   if (afterNo) {
-    name = afterNo[1]
-      .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
-      .replace(/(TRADING\s+(SDN(\s*BHD)?|S\s*B)).*/i, '$1')
-      .replace(/(\bSDN(\s*BHD)?).+/i, '$1')
-      .trim();
+    const chunk = afterNo[1];
+    const afterCjk = chunk.match(/CHAI\s*JEE\s*KIONG(?:\s+TRADING)?(?:\s+S(?:DN\s*)?B(?:HD)?)?[\s,]+(.*)/i);
+    if (afterCjk && afterCjk[1].replace(/[\d\s]/g, '').length >= 3) {
+      name = afterCjk[1].trim();
+    } else {
+      name = chunk
+        .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
+        .replace(/(TRADING\s+(SDN(\s*BHD)?|S\s*B)).*/i, '$1')
+        .replace(/(\bSDN(\s*BHD)?).+/i, '$1')
+        .trim();
+    }
   }
   if (!name || name.length < 3) name = full;
   name = name
