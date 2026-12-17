@@ -318,7 +318,7 @@ function PayableCell({ value, calcPayable, onCommit, isOverride }) {
 function SumRow({ label, value, sign = '-', bold = false, highlight = false, topBorder = false }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    navigator.clipboard.writeText(Number(value).toFixed(2));
+    navigator.clipboard.writeText('RM' + Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);
   };
