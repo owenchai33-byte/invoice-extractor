@@ -813,7 +813,7 @@ export default function DailyReconcile() {
                         }}
                         style={{ cursor: (r.type === 'bankOnly' || r.type === 'sysOnly') ? 'pointer' : undefined }}
                       >
-                        <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
+                        <td onClick={e => e.stopPropagation()}><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
