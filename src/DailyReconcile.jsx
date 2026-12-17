@@ -234,13 +234,12 @@ function effectiveRecon(credits, sysEntries, autoOn, manuals) {
     const bankTotal = mm.bankIdxs.reduce((s, bi) => s + credits[bi].credit, 0);
     const sysTotal = sysIdxs.reduce((s, si) => s + sysEntries[si].amount, 0);
     const diff = Math.round((bankTotal - sysTotal) * 100) / 100;
-    const maxLen = Math.max(mm.bankIdxs.length, sysIdxs.length);
-    for (let i = 0; i < maxLen; i++) {
-      raw.matched.push({
-        bankIdx: i < mm.bankIdxs.length ? mm.bankIdxs[i] : null,
-        sysIdx: i < sysIdxs.length ? sysIdxs[i] : null,
-        manual: true, diff: i === 0 ? diff : undefined, mmIdx: mi
-      });
+    raw.matched.push({ bankIdx: mm.bankIdxs[0], sysIdx: sysIdxs[0], manual: true, diff, mmIdx: mi });
+    for (let i = 1; i < mm.bankIdxs.length; i++) {
+      raw.matched.push({ bankIdx: mm.bankIdxs[i], sysIdx: null, manual: true, mmIdx: mi });
+    }
+    for (let i = 1; i < sysIdxs.length; i++) {
+      raw.matched.push({ bankIdx: null, sysIdx: sysIdxs[i], manual: true, mmIdx: mi });
     }
     raw.bankOnly = raw.bankOnly.filter(bi => !mm.bankIdxs.includes(bi));
     raw.sysOnly = raw.sysOnly.filter(si => !sysIdxs.includes(si));
@@ -523,7 +522,7 @@ export default function DailyReconcile() {
       const next = new Set(prev);
       bankIdxs.forEach(bi => { next.delete('b' + bi); next.add('m' + bi); });
       sysIdxs.forEach(si => next.delete('s' + si));
-      sysIdxs.slice(bankIdxs.length).forEach(si => next.add('ms' + si));
+      sysIdxs.slice(1).forEach(si => next.add('ms' + si));
       return next;
     });
     setSelBank(new Set());
@@ -538,8 +537,7 @@ export default function DailyReconcile() {
     setChecked(prev => {
       const next = new Set(prev);
       mm.bankIdxs.forEach(bi => { next.delete('m' + bi); next.add('b' + bi); });
-      sysIdxs.slice(mm.bankIdxs.length).forEach(si => next.delete('ms' + si));
-      sysIdxs.forEach(si => next.add('s' + si));
+      sysIdxs.forEach(si => { next.delete('ms' + si); next.add('s' + si); });
       return next;
     });
   };
@@ -791,17 +789,18 @@ export default function DailyReconcile() {
                         let span = 1;
                         let bankCount = r.bankIdx != null ? 1 : 0;
                         let sysCount = r.sysIdx != null ? 1 : 0;
+                        const groupSysIdxs = r.sysIdx != null ? [r.sysIdx] : [];
                         for (let k = i + 1; k < reconRows.length; k++) {
                           const nx = reconRows[k];
                           if (nx.manual && nx.mmIdx === r.mmIdx) {
                             span++; manualGroupSkip.add(k);
                             if (nx.bankIdx != null) bankCount++;
-                            if (nx.sysIdx != null) sysCount++;
+                            if (nx.sysIdx != null) { sysCount++; groupSysIdxs.push(nx.sysIdx); }
                           } else break;
                         }
                         if (span > 1) {
                           splitSpans.set(i, span);
-                          manualGroupInfo.set(i, { bankCount, sysCount });
+                          manualGroupInfo.set(i, { bankCount, sysCount, sysIdxs: groupSysIdxs });
                         }
                       }
                     }
@@ -816,9 +815,10 @@ export default function DailyReconcile() {
                     const isFirstSplit = splitSpans.has(j);
                     const isSplitPart = splitSkip.has(j);
                     const isManualPart = manualGroupSkip.has(j);
+                    const bracketCls = r.manual && (isFirstSplit || isManualPart) ? (isFirstSplit ? (' dr-manual-first' + (splitSpans.get(j) === 1 ? ' dr-manual-last' : '')) : (j + 1 >= reconRows.length || !reconRows[j + 1]?.manual || reconRows[j + 1]?.mmIdx !== r.mmIdx ? ' dr-manual-last' : ' dr-manual-mid')) : '';
                     return (
                       <tr key={r.key}
-                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}`}
+                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}${bracketCls}`}
                         onClick={() => {
                           if (r.type === 'bankOnly') setSelBank(prev => { const next = new Set(prev); if (next.has(r.bankIdx)) next.delete(r.bankIdx); else next.add(r.bankIdx); return next; });
                           else if (r.type === 'sysOnly') setSelSys(prev => { const next = new Set(prev); if (next.has(r.sysIdx)) next.delete(r.sysIdx); else next.add(r.sysIdx); return next; });
@@ -830,22 +830,28 @@ export default function DailyReconcile() {
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && !isManualPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit && !r.manual ? 'middle' : undefined }}>
-                            {sys ? sys.docNo : (r.splitDocNo || '—')}
-                            {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
-                            {isFirstSplit && r.manual && manualGroupInfo.has(j) && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>{manualGroupInfo.get(j).bankCount} pymt → {manualGroupInfo.get(j).sysCount} bill{manualGroupInfo.get(j).sysCount !== 1 ? 's' : ''}</div>}
-                            {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
-                            {r.manual && isFirstSplit && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
+                            {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
+                              <>
+                                {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
+                                  <div key={k}>{sysEntries[si].docNo} <span style={{ fontSize: 10, color: '#a1a1aa' }}>({fmtAmt(sysEntries[si].amount)})</span></div>
+                                ))}
+                                <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600, marginTop: 2 }}>{manualGroupInfo.get(j).bankCount} pymt → {manualGroupInfo.get(j).sysCount} bill{manualGroupInfo.get(j).sysCount !== 1 ? 's' : ''}</div>
+                                {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
+                                <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>
+                              </>
+                            ) : (
+                              <>
+                                {sys ? sys.docNo : (r.splitDocNo || '—')}
+                                {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
+                                {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
+                                {r.manual && !isFirstSplit && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
+                              </>
+                            )}
                           </td>
                         )}
-                        {!isSplitPart && !isManualPart && (
+                        {!isSplitPart && (
                           <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
-                        )}
-                        {isManualPart && (
-                          <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
-                        )}
-                        {isManualPart && (
-                          <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                         )}
                       </tr>
                     );
@@ -1186,6 +1192,9 @@ const CSS = `
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-manual td{background:#faf5ff}
 .dr-row-split td{border-bottom:1px dashed #c4b5fd}
+.dr-manual-first td:nth-child(4){border-left:3px solid #7c3aed;border-top:3px solid #7c3aed;border-top-left-radius:6px}
+.dr-manual-mid td:nth-child(4){border-left:3px solid #7c3aed}
+.dr-manual-last td:nth-child(4){border-left:3px solid #7c3aed;border-bottom:3px solid #7c3aed;border-bottom-left-radius:6px}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
 .dr-match-btn:hover{background:#047857}
