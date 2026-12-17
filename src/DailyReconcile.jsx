@@ -562,7 +562,7 @@ export default function DailyReconcile() {
                     <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : 'dr-unticked'}>
                       <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">✓</span></td>
                       <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
-                      <td className="dr-name">{cleanDebtorName(t.description)}<div className="dr-tip">{t.description}</div></td>
+                      <td className="dr-name">{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
                       <td className="dr-page">p{t.page}</td>
                       <td className="dr-amt">{fmtAmt(t.credit)}</td>
                     </tr>
@@ -670,7 +670,7 @@ export default function DailyReconcile() {
                       <tr key={r.key} className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}`}>
                         <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
-                        <td className="dr-name">{bank ? cleanDebtorName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
+                        <td className="dr-name">{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
                         <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
