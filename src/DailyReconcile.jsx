@@ -762,16 +762,33 @@ export default function DailyReconcile() {
                   <th className="dr-amt dr-eq-col">System (RM)<div className="dr-col-total">{fmtAmt(reconRows.filter(r => checked.has(r.key) && r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0))}</div></th>
                 </tr></thead>
                 <tbody>
-                  {(() => { let tickNum = 0; return reconRows.map((r, j) => {
+                  {(() => {
+                    const splitSpans = new Map();
+                    const splitSkip = new Set();
+                    for (let i = 0; i < reconRows.length; i++) {
+                      const r = reconRows[i];
+                      if (r.sysIdx != null && r.type === 'matched') {
+                        let span = 1;
+                        for (let k = i + 1; k < reconRows.length; k++) {
+                          const nx = reconRows[k];
+                          if (nx.type === 'matched' && nx.splitDocNo && nx.splitDocNo === sysEntries[r.sysIdx]?.docNo) { span++; splitSkip.add(k); } else break;
+                        }
+                        if (span > 1) splitSpans.set(i, span);
+                      }
+                    }
+                    let tickNum = 0;
+                    return reconRows.map((r, j) => {
                     const isTicked = checked.has(r.key);
                     if (isTicked) tickNum++;
                     const bank = r.bankIdx != null ? credits[r.bankIdx] : null;
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
                     const isBankSel = r.type === 'bankOnly' && selBank.has(r.bankIdx);
                     const isSysSel = r.type === 'sysOnly' && selSys === r.sysIdx;
+                    const isFirstSplit = splitSpans.has(j);
+                    const isSplitPart = splitSkip.has(j);
                     return (
                       <tr key={r.key}
-                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}`}
+                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart ? ' dr-row-split' : ''}`}
                         onClick={() => {
                           if (r.type === 'bankOnly') setSelBank(prev => { const next = new Set(prev); if (next.has(r.bankIdx)) next.delete(r.bankIdx); else next.add(r.bankIdx); return next; });
                           else if (r.type === 'sysOnly') setSelSys(prev => prev === r.sysIdx ? null : r.sysIdx);
@@ -782,12 +799,17 @@ export default function DailyReconcile() {
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>
-                          {sys ? sys.docNo : (r.splitDocNo || '—')}
-                          {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
-                          {r.manual && r.sysIdx != null && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
-                        </td>
-                        <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
+                        {!isSplitPart && (
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
+                            {sys ? sys.docNo : (r.splitDocNo || '—')}
+                            {isFirstSplit && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
+                            {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
+                            {r.manual && r.sysIdx != null && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
+                          </td>
+                        )}
+                        {!isSplitPart && (
+                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={isFirstSplit ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
+                        )}
                       </tr>
                     );
                   }); })()}
@@ -1125,6 +1147,7 @@ const CSS = `
 .dr-sel-bank td{background:#dbeafe!important;border-left:3px solid #2563eb}
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-manual td{background:#faf5ff}
+.dr-row-split td{border-bottom:1px dashed #c4b5fd}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
 .dr-match-btn:hover{background:#047857}
