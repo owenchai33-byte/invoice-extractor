@@ -925,6 +925,8 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   const LS_INV = `choonhua_invoices__${batchId}`;
   const LS_CN  = `choonhua_cn__${batchId}`;
   const LS_CNN = `choonhua_cnnum__${batchId}`;
+  const LS_DN  = `choonhua_dn__${batchId}`;
+  const LS_DNN = `choonhua_dnnum__${batchId}`;
   const [invoices,setInvoices]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_INV))||[] }catch{ return [] } });
   const [uploading,setUploading]=useState(false);
   const [processing,setProcessing]=useState(false);
@@ -933,6 +935,8 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   const [drag,setDrag]=useState(false);
   const [cnValues,setCnValues]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_CN))||{} }catch{ return {} } });
   const [cnNums,setCnNums]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_CNN))||{} }catch{ return {} } });
+  const [dnValues,setDnValues]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_DN))||{} }catch{ return {} } });
+  const [dnNums,setDnNums]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_DN+'n'))||{} }catch{ return {} } });
   const [apiKey,setApiKey]=useState('');
   const [keyInput,setKeyInput]=useState('');
   const [showSettings,setShowSettings]=useState(false);
@@ -967,14 +971,18 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   useEffect(()=>{ try{ localStorage.setItem(LS_INV, JSON.stringify(stripImages(invoices))) }catch{} },[invoices,LS_INV]);
   useEffect(()=>{ try{ localStorage.setItem(LS_CN, JSON.stringify(cnValues)) }catch{} },[cnValues,LS_CN]);
   useEffect(()=>{ try{ localStorage.setItem(LS_CNN, JSON.stringify(cnNums)) }catch{} },[cnNums,LS_CNN]);
+  useEffect(()=>{ try{ localStorage.setItem(LS_DN, JSON.stringify(dnValues)) }catch{} },[dnValues,LS_DN]);
+  useEffect(()=>{ try{ localStorage.setItem(LS_DN+'n', JSON.stringify(dnNums)) }catch{} },[dnNums,LS_DN]);
   const invRef=useRef(invoices); invRef.current=invoices;
   const cnRef=useRef(cnValues); cnRef.current=cnValues;
   const cnnRef=useRef(cnNums); cnnRef.current=cnNums;
+  const dnRef=useRef(dnValues); dnRef.current=dnValues;
+  const dnnRef=useRef(dnNums); dnnRef.current=dnNums;
   useEffect(()=>()=>{
-    try{ localStorage.setItem(LS_INV,JSON.stringify(stripImages(invRef.current))); localStorage.setItem(LS_CN,JSON.stringify(cnRef.current)); localStorage.setItem(LS_CNN,JSON.stringify(cnnRef.current)); }catch{}
+    try{ localStorage.setItem(LS_INV,JSON.stringify(stripImages(invRef.current))); localStorage.setItem(LS_CN,JSON.stringify(cnRef.current)); localStorage.setItem(LS_CNN,JSON.stringify(cnnRef.current)); localStorage.setItem(LS_DN,JSON.stringify(dnRef.current)); localStorage.setItem(LS_DN+'n',JSON.stringify(dnnRef.current)); }catch{}
   },[LS_INV,LS_CN,LS_CNN]);
 
-  // Recalculate 0.4%/0.2% subsidies when CN values change (percentages are on amt-cn)
+  // Recalculate 0.4%/0.2% subsidies when CN/DN values change (percentages are on amt-cn+dn)
   useEffect(()=>{
     try{
       setInvoices(prev=>{
@@ -984,19 +992,20 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
           try{
             if(!inv?.raw || !inv?.groups || !inv?.subsidy) return inv;
             const cn=cnValues[inv.id]||0;
-            if(!cn) return inv;
-            const sub=calcSub(inv.raw.total_amount-cn,inv.groups,config.pct1,config.pct2);
+            const dn=dnValues[inv.id]||0;
+            if(!cn && !dn) return inv;
+            const sub=calcSub(inv.raw.total_amount-cn+dn,inv.groups,config.pct1,config.pct2);
             if(Math.abs(sub.p1-(inv.subsidy.p1||0))>0.001||Math.abs(sub.p2-(inv.subsidy.p2||0))>0.001){
               changed=true;
               return {...inv,subsidy:sub};
             }
-          }catch(e){ console.warn('CN recalc skip',inv?.id,e); }
+          }catch(e){ console.warn('CN/DN recalc skip',inv?.id,e); }
           return inv;
         });
         return changed?next:prev;
       });
-    }catch(e){ console.error('CN recalc effect error',e); }
-  },[cnValues]);
+    }catch(e){ console.error('CN/DN recalc effect error',e); }
+  },[cnValues,dnValues]);
 
   // The live invoice being previewed (lookup ensures it stays in sync with edits)
   const previewInv = previewInvId ? invoices.find(i => i.id === previewInvId) : null;
@@ -1026,6 +1035,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   };
 
   const setCn=(id,val)=>setCnValues(prev=>({...prev,[id]:parseFloat(val)||0}));
+  const setDn=(id,val)=>setDnValues(prev=>({...prev,[id]:parseFloat(val)||0}));
 
   // Manually edit the CTN count for a specific category group within an invoice
   const updateGroupCtn=(invId,rateId,newCtn)=>{
@@ -1455,8 +1465,9 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   const gP2=invoices.reduce((s,i)=>s+i.subsidy.p2,0);
   const gS=Math.round((gC+gP1+gP2)*100)/100;
   const totalCn=Object.values(cnValues).reduce((s,v)=>s+v,0);
+  const totalDn=Object.values(dnValues).reduce((s,v)=>s+v,0);
   const tA=Math.round((gT-gS)*100)/100;
-  const tP=Math.round((tA-totalCn)*100)/100;
+  const tP=Math.round((tA-totalCn+totalDn)*100)/100;
 
   // Total open issues (errors only, for the warning badge at the top)
   const openErrorCount = invoices.reduce((s,i)=>
@@ -1470,25 +1481,24 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
     const wb=XLSX.utils.book_new(),d=[];
     d.push([CO.name+' '+CO.reg]);d.push([CO.addr]);d.push(['Tel: '+CO.tel+'    E-mail: '+CO.email]);
     d.push([]);d.push(['PAYMENT SUMMARY']);d.push(['SUPPLIER: '+config.name]);d.push([]);
-    d.push(['NO.','DATE','INVOICE NO.','AMOUNT','CN','','TRANSPORT SUBSIDY','']);
-    invoices.forEach((inv,idx)=>{const cn=cnValues[inv.id]||0;const cnn=cnNums[inv.id]||'';inv.groups.forEach((g,gi)=>{
-      const invNoCell=gi===0?(cnn?inv.raw.invoice_no+'\n'+cnn:inv.raw.invoice_no):'';
-      d.push([gi===0?idx+1:'',gi===0?inv.raw.invoice_date:'',invNoCell,gi===0?inv.raw.total_amount:'',gi===0&&cn?cn:'','',g.label,'']);
-      d.push(['','','','','','',g.ctn+' CTN x RM'+g.rate.toFixed(2)+' =',g.ctn*g.rate]);
-      d.push(['','','','','','','+ 0.4% =',inv.subsidy.p1]);
-      d.push(['','','','','','','+ 0.2% =',inv.subsidy.p2]);
+    d.push(['NO.','DATE','INVOICE NO.','AMOUNT','CN','DN','','TRANSPORT SUBSIDY','']);
+    invoices.forEach((inv,idx)=>{const cn=cnValues[inv.id]||0;const dn=dnValues[inv.id]||0;const cnn=cnNums[inv.id]||'';const dnn=dnNums[inv.id]||'';inv.groups.forEach((g,gi)=>{
+      const invNoCell=gi===0?[inv.raw.invoice_no,cnn,dnn].filter(Boolean).join('\n'):'';
+      d.push([gi===0?idx+1:'',gi===0?inv.raw.invoice_date:'',invNoCell,gi===0?inv.raw.total_amount:'',gi===0&&cn?cn:'',gi===0&&dn?dn:'','',g.label,'']);
+      d.push(['','','','','','','',g.ctn+' CTN x RM'+g.rate.toFixed(2)+' =',g.ctn*g.rate]);
+      d.push(['','','','','','','','+ 0.4% =',inv.subsidy.p1]);
+      d.push(['','','','','','','','+ 0.2% =',inv.subsidy.p2]);
     });});
-    // Column footer: invoice total under AMOUNT (col D, index 3), CN sum under CN (col E, index 4).
-    d.push(['','','TOTAL:',gT,totalCn||0,'','','']);
+    d.push(['','','TOTAL:',gT,totalCn||0,totalDn||0,'','','']);
     d.push([]);
-    d.push(['','','','','','','CARTON:',gC]);
-    d.push(['','','','','','','0.4%:',gP1]);
-    d.push(['','','','','','','0.2%:',gP2]);
-    d.push(['','','','','','','TOTAL SUBSIDY:',gS]);
+    d.push(['','','','','','','','CARTON:',gC]);
+    d.push(['','','','','','','','0.4%:',gP1]);
+    d.push(['','','','','','','','0.2%:',gP2]);
+    d.push(['','','','','','','','TOTAL SUBSIDY:',gS]);
     d.push([]);
-    d.push(['','','','','TOTAL AMOUNT PAYABLE = RM'+tP.toFixed(2)]);
+    d.push(['','','','','','TOTAL AMOUNT PAYABLE = RM'+tP.toFixed(2)]);
     const ws=XLSX.utils.aoa_to_sheet(d);
-    ws['!cols']=[{wch:5},{wch:12},{wch:16},{wch:16},{wch:10},{wch:2},{wch:24},{wch:14}];
+    ws['!cols']=[{wch:5},{wch:12},{wch:16},{wch:16},{wch:10},{wch:10},{wch:2},{wch:24},{wch:14}];
     XLSX.utils.book_append_sheet(wb,ws,'Payment Summary');
     XLSX.writeFile(wb,'Payment_Summary_'+config.name.split(' ')[0]+'.xlsx');
   };
@@ -1501,10 +1511,12 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
         localStorage.setItem(`${LS_INV}_bak`,JSON.stringify(stripImages(invoices)));
         localStorage.setItem(`${LS_CN}_bak`,JSON.stringify(cnValues));
         localStorage.setItem(`${LS_CNN}_bak`,JSON.stringify(cnNums));
+        localStorage.setItem(`${LS_DN}_bak`,JSON.stringify(dnValues));
+        localStorage.setItem(`${LS_DN+'n'}_bak`,JSON.stringify(dnNums));
         setUndoAvailable(true);
       }catch{}
     }
-    setInvoices([]);setUploading(false);setProcessing(false);setError(null);setCnValues({});setCnNums({});setManualEntry({});setPreviewInvId(null);if(fileRef.current)fileRef.current.value='';
+    setInvoices([]);setUploading(false);setProcessing(false);setError(null);setCnValues({});setCnNums({});setDnValues({});setDnNums({});setManualEntry({});setPreviewInvId(null);if(fileRef.current)fileRef.current.value='';
   };
 
   const undo=()=>{
@@ -1514,10 +1526,14 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
         setInvoices(inv);
         setCnValues(JSON.parse(localStorage.getItem(`${LS_CN}_bak`)||'{}'));
         setCnNums(JSON.parse(localStorage.getItem(`${LS_CNN}_bak`)||'{}'));
+        setDnValues(JSON.parse(localStorage.getItem(`${LS_DN}_bak`)||'{}'));
+        setDnNums(JSON.parse(localStorage.getItem(`${LS_DN+'n'}_bak`)||'{}'));
       }
       localStorage.removeItem(`${LS_INV}_bak`);
       localStorage.removeItem(`${LS_CN}_bak`);
       localStorage.removeItem(`${LS_CNN}_bak`);
+      localStorage.removeItem(`${LS_DN}_bak`);
+      localStorage.removeItem(`${LS_DN+'n'}_bak`);
     }catch{}
     setUndoAvailable(false);
   };
@@ -1660,7 +1676,8 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
               <th style={{...T.th,width:86}}>DATE</th>
               <th style={{...T.th,width:120}}>INVOICE NO.</th>
               <th style={{...T.th,width:88}}>AMOUNT</th>
-              <th style={{...T.th,width:120}}>CN</th>
+              <th style={{...T.th,width:100}}>CN</th>
+              <th style={{...T.th,width:100}}>DN</th>
               <th style={T.th} colSpan={2}>TRANSPORT SUBSIDY</th>
             </tr></thead>
             <tbody>
@@ -1707,6 +1724,10 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                         onChange={e=>setCnNums(prev=>({...prev,[inv.id]:e.target.value}))} className="noP"
                         style={{width:'90%',border:'1px solid #ddd',borderRadius:3,padding:'2px 4px',fontSize:14,fontFamily:F,textAlign:'center',boxSizing:'border-box',marginTop:4,color:'#c00'}}/>
                       {cnNums[inv.id]&&<div className="printOnly" style={{fontSize:14,color:'#c00',marginTop:2,textAlign:'center'}}>{cnNums[inv.id]}</div>}
+                      <input type="text" value={dnNums[inv.id]||''} placeholder="DN no."
+                        onChange={e=>setDnNums(prev=>({...prev,[inv.id]:e.target.value}))} className="noP"
+                        style={{width:'90%',border:'1px solid #ddd',borderRadius:3,padding:'2px 4px',fontSize:14,fontFamily:F,textAlign:'center',boxSizing:'border-box',marginTop:4,color:'#0369a1'}}/>
+                      {dnNums[inv.id]&&<div className="printOnly" style={{fontSize:14,color:'#0369a1',marginTop:2,textAlign:'center'}}>{dnNums[inv.id]}</div>}
                     </td>
                     <td style={{...T.td,fontWeight:700,textAlign:'right'}}>
                       <EditableAmount
@@ -1722,6 +1743,12 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                         onChange={e=>setCn(inv.id,e.target.value)} className="noP"
                         style={{width:'100%',border:'1px solid #ccc',borderRadius:3,padding:'3px 4px',fontSize:14,fontFamily:F,textAlign:'right',boxSizing:'border-box'}}/>
                       {cn>0&&<div style={{textAlign:'right',fontSize:16,fontWeight:700,color:'#c00',marginTop:2}}>{fmt(cn)}</div>}
+                    </td>
+                    <td style={{...T.td,padding:4}}>
+                      <input type="number" step="0.01" value={dnValues[inv.id]||''} placeholder="0.00"
+                        onChange={e=>setDn(inv.id,e.target.value)} className="noP"
+                        style={{width:'100%',border:'1px solid #ccc',borderRadius:3,padding:'3px 4px',fontSize:14,fontFamily:F,textAlign:'right',boxSizing:'border-box'}}/>
+                      {(dnValues[inv.id]||0)>0&&<div style={{textAlign:'right',fontSize:16,fontWeight:700,color:'#0369a1',marginTop:2}}>{fmt(dnValues[inv.id])}</div>}
                     </td>
                     <td style={{...T.td,padding:8}} colSpan={2}>
                       <div className="noP" style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
@@ -1776,6 +1803,10 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                         onChange={e=>setCnNums(prev=>({...prev,[inv.id]:e.target.value}))} className="noP"
                         style={{width:'90%',border:'1px solid #ddd',borderRadius:3,padding:'2px 4px',fontSize:14,fontFamily:F,textAlign:'center',boxSizing:'border-box',marginTop:4,color:'#c00'}}/>
                       {cnNums[inv.id]&&<div className="printOnly" style={{fontSize:14,color:'#c00',marginTop:2,textAlign:'center'}}>{cnNums[inv.id]}</div>}
+                      <input type="text" value={dnNums[inv.id]||''} placeholder="DN no."
+                        onChange={e=>setDnNums(prev=>({...prev,[inv.id]:e.target.value}))} className="noP"
+                        style={{width:'90%',border:'1px solid #ddd',borderRadius:3,padding:'2px 4px',fontSize:14,fontFamily:F,textAlign:'center',boxSizing:'border-box',marginTop:4,color:'#0369a1'}}/>
+                      {dnNums[inv.id]&&<div className="printOnly" style={{fontSize:14,color:'#0369a1',marginTop:2,textAlign:'center'}}>{dnNums[inv.id]}</div>}
                     </td>}
                     {gi===0&&<td style={{...T.td,fontWeight:700,padding:'8px 6px',position:'relative',textAlign:'right'}} rowSpan={rc}>
                       <EditableAmount
@@ -1791,6 +1822,12 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                         onChange={e=>setCn(inv.id,e.target.value)} className="noP"
                         style={{width:'100%',border:'1px solid #ccc',borderRadius:3,padding:'3px 4px',fontSize:14,fontFamily:F,textAlign:'right',boxSizing:'border-box'}}/>
                       {cn>0&&<div style={{textAlign:'right',fontSize:16,fontWeight:700,color:'#c00',marginTop:2}}>{fmt(cn)}</div>}
+                    </td>}
+                    {gi===0&&<td style={{...T.td,padding:4}} rowSpan={rc}>
+                      <input type="number" step="0.01" value={dnValues[inv.id]||''} placeholder="0.00"
+                        onChange={e=>setDn(inv.id,e.target.value)} className="noP"
+                        style={{width:'100%',border:'1px solid #ccc',borderRadius:3,padding:'3px 4px',fontSize:14,fontFamily:F,textAlign:'right',boxSizing:'border-box'}}/>
+                      {(dnValues[inv.id]||0)>0&&<div style={{textAlign:'right',fontSize:16,fontWeight:700,color:'#0369a1',marginTop:2}}>{fmt(dnValues[inv.id])}</div>}
                     </td>}
                     <td colSpan={2} style={{
                       border:B,
@@ -1855,7 +1892,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                 if(inv.issues && inv.issues.length > 0 && !inv._issuesDismissed){
                   const hasError = inv.issues.some(i=>i.severity==='error');
                   rows.push(<tr key={inv.id+'-issues'} className="noP">
-                    <td colSpan={7} style={{padding:'10px 12px', background:'#fff'}}>
+                    <td colSpan={8} style={{padding:'10px 12px', background:'#fff'}}>
                       <div style={{
                         background: hasError ? '#fef2f2' : '#fffbeb',
                         border: `1px solid ${hasError ? '#f87171' : '#fbbf24'}`,
@@ -1916,27 +1953,28 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                 <td colSpan={3} style={{border:'none'}}/>
                 <td style={{...T.td,borderTop:'2px solid #000',fontWeight:700,background:'#ffe600',fontSize:16,textAlign:'center',fontVariantNumeric:'tabular-nums'}}>{fmt(gT)}</td>
                 <td style={{...T.td,borderTop:'2px solid #000',fontWeight:700,textAlign:'center',fontVariantNumeric:'tabular-nums',color:totalCn?'#c00':'#000'}}>{totalCn?fmt(totalCn):'RM0.00'}</td>
+                <td style={{...T.td,borderTop:'2px solid #000',fontWeight:700,textAlign:'center',fontVariantNumeric:'tabular-nums',color:totalDn?'#0369a1':'#000'}}>{totalDn?fmt(totalDn):'RM0.00'}</td>
                 <td colSpan={2} style={{border:'none'}}/>
               </tr>
               {/* SUMMARY BOX — right-aligned subsidy breakdown */}
-              <tr><td colSpan={7} style={{padding:6,border:'none'}}/></tr>
+              <tr><td colSpan={8} style={{padding:6,border:'none'}}/></tr>
               <tr>
-                <td colSpan={5} style={{border:'none'}}/>
+                <td colSpan={6} style={{border:'none'}}/>
                 <td style={T.bxL}>CARTON:</td>
                 <td style={T.bxR}>{fmt(gC)}</td>
               </tr>
               <tr>
-                <td colSpan={5} style={{border:'none'}}/>
+                <td colSpan={6} style={{border:'none'}}/>
                 <td style={T.bxL}>0.4%:</td>
                 <td style={T.bxR}>{fmt(gP1)}</td>
               </tr>
               <tr>
-                <td colSpan={5} style={{border:'none'}}/>
+                <td colSpan={6} style={{border:'none'}}/>
                 <td style={T.bxL}>0.2%:</td>
                 <td style={T.bxR}>{fmt(gP2)}</td>
               </tr>
               <tr>
-                <td colSpan={5} style={{border:'none'}}/>
+                <td colSpan={6} style={{border:'none'}}/>
                 <td style={{...T.bxL,borderTop:'1px solid #aaa',fontWeight:700}}>TOTAL SUBSIDY:</td>
                 <td style={{...T.bxR,borderTop:'1px solid #aaa',fontWeight:700}}>{fmt(gS)}</td>
               </tr>
