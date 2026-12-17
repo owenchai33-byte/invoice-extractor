@@ -227,17 +227,22 @@ function effectiveRecon(credits, sysEntries, autoOn, manuals) {
   if (!credits || !sysEntries) return null;
   const raw = autoOn ? reconcile(credits, sysEntries) : { matched: [], bankOnly: credits.map((_, i) => i), sysOnly: sysEntries.map((_, i) => i) };
   manuals.forEach((mm, mi) => {
+    const sysIdxs = mm.sysIdxs || [mm.sysIdx];
     const bankValid = mm.bankIdxs.every(bi => raw.bankOnly.includes(bi));
-    const sysValid = raw.sysOnly.includes(mm.sysIdx);
+    const sysValid = sysIdxs.every(si => raw.sysOnly.includes(si));
     if (!bankValid || !sysValid) return;
     const bankTotal = mm.bankIdxs.reduce((s, bi) => s + credits[bi].credit, 0);
-    const diff = Math.round((bankTotal - sysEntries[mm.sysIdx].amount) * 100) / 100;
-    raw.matched.push({ bankIdx: mm.bankIdxs[0], sysIdx: mm.sysIdx, manual: true, diff, mmIdx: mi });
+    const sysTotal = sysIdxs.reduce((s, si) => s + sysEntries[si].amount, 0);
+    const diff = Math.round((bankTotal - sysTotal) * 100) / 100;
+    raw.matched.push({ bankIdx: mm.bankIdxs[0], sysIdx: sysIdxs[0], manual: true, diff, mmIdx: mi });
     for (let i = 1; i < mm.bankIdxs.length; i++) {
-      raw.matched.push({ bankIdx: mm.bankIdxs[i], sysIdx: null, splitDocNo: sysEntries[mm.sysIdx].docNo, manual: true, mmIdx: mi });
+      raw.matched.push({ bankIdx: mm.bankIdxs[i], sysIdx: null, splitDocNo: sysEntries[sysIdxs[0]].docNo, manual: true, mmIdx: mi });
+    }
+    for (let i = 1; i < sysIdxs.length; i++) {
+      raw.matched.push({ bankIdx: null, sysIdx: sysIdxs[i], manual: true, mmIdx: mi });
     }
     raw.bankOnly = raw.bankOnly.filter(bi => !mm.bankIdxs.includes(bi));
-    raw.sysOnly = raw.sysOnly.filter(si => si !== mm.sysIdx);
+    raw.sysOnly = raw.sysOnly.filter(si => !sysIdxs.includes(si));
   });
   return raw;
 }
@@ -356,7 +361,7 @@ export default function DailyReconcile() {
   const [manualMatches, setManualMatches] = useState(() => safeGet(LS_MANUAL) || []);
   const [autoMatchOn, setAutoMatchOn] = useState(() => { try { const v = localStorage.getItem('dr_auto_match'); return v === null ? true : v === 'true'; } catch { return true; } });
   const [selBank, setSelBank] = useState(() => new Set());
-  const [selSys, setSelSys] = useState(null);
+  const [selSys, setSelSys] = useState(() => new Set());
   const bankRef = useRef(null);
   const sysRef = useRef(null);
 
@@ -444,7 +449,7 @@ export default function DailyReconcile() {
         setError('No credit transactions found in this PDF.');
       } else {
         setCredits(all);
-        setManualMatches([]); setSelBank(new Set()); setSelSys(null);
+        setManualMatches([]); setSelBank(new Set()); setSelSys(new Set());
         try { localStorage.setItem(LS_BANK, JSON.stringify(all)); } catch {}
         const newChecked = new Set(all.map((_, i) => 'b' + i));
         setChecked(newChecked);
@@ -473,7 +478,7 @@ export default function DailyReconcile() {
         setError('No DuitNow entries found in this PDF.');
       } else {
         setSysEntries(all);
-        setManualMatches([]); setSelBank(new Set()); setSelSys(null);
+        setManualMatches([]); setSelBank(new Set()); setSelSys(new Set());
         try { localStorage.setItem(LS_SYS, JSON.stringify(all)); } catch {}
         setFilter('all');
         const r = reconcile(credits, all);
@@ -511,26 +516,28 @@ export default function DailyReconcile() {
 
   const doManualMatch = () => {
     const bankIdxs = [...selBank];
-    const si = selSys;
-    setManualMatches(prev => [...prev, { bankIdxs, sysIdx: si }]);
+    const sysIdxs = [...selSys];
+    setManualMatches(prev => [...prev, { bankIdxs, sysIdxs }]);
     setChecked(prev => {
       const next = new Set(prev);
       bankIdxs.forEach(bi => { next.delete('b' + bi); next.add('m' + bi); });
-      next.delete('s' + si);
+      sysIdxs.forEach(si => next.delete('s' + si));
+      sysIdxs.slice(1).forEach(si => next.add('ms' + si));
       return next;
     });
     setSelBank(new Set());
-    setSelSys(null);
+    setSelSys(new Set());
   };
 
   const doUnmatch = (mmIdx) => {
     const mm = manualMatches[mmIdx];
     if (!mm) return;
+    const sysIdxs = mm.sysIdxs || [mm.sysIdx];
     setManualMatches(prev => prev.filter((_, i) => i !== mmIdx));
     setChecked(prev => {
       const next = new Set(prev);
       mm.bankIdxs.forEach(bi => { next.delete('m' + bi); next.add('b' + bi); });
-      next.add('s' + mm.sysIdx);
+      sysIdxs.forEach(si => { next.delete('ms' + si); next.add('s' + si); });
       return next;
     });
   };
@@ -553,7 +560,7 @@ export default function DailyReconcile() {
   if (recon) {
     const { matched, bankOnly, sysOnly } = recon;
     if (filter === 'all' || filter === 'matched') {
-      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, manual: m.manual, diff: m.diff, mmIdx: m.mmIdx, key: 'm' + m.bankIdx }));
+      matched.forEach(m => reconRows.push({ type: 'matched', bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, manual: m.manual, diff: m.diff, mmIdx: m.mmIdx, key: m.bankIdx != null ? 'm' + m.bankIdx : 'ms' + m.sysIdx }));
     }
     if (filter === 'all' || filter === 'bankOnly') {
       bankOnly.forEach(bi => reconRows.push({ type: 'bankOnly', bankIdx: bi, key: 'b' + bi }));
@@ -765,13 +772,23 @@ export default function DailyReconcile() {
                   {(() => {
                     const splitSpans = new Map();
                     const splitSkip = new Set();
+                    const manualGroupSkip = new Set();
                     for (let i = 0; i < reconRows.length; i++) {
+                      if (splitSkip.has(i) || manualGroupSkip.has(i)) continue;
                       const r = reconRows[i];
-                      if (r.sysIdx != null && r.type === 'matched') {
+                      if (r.sysIdx != null && r.type === 'matched' && !r.manual) {
                         let span = 1;
                         for (let k = i + 1; k < reconRows.length; k++) {
                           const nx = reconRows[k];
                           if (nx.type === 'matched' && nx.splitDocNo && nx.splitDocNo === sysEntries[r.sysIdx]?.docNo) { span++; splitSkip.add(k); } else break;
+                        }
+                        if (span > 1) splitSpans.set(i, span);
+                      }
+                      if (r.manual && r.mmIdx != null) {
+                        let span = 1;
+                        for (let k = i + 1; k < reconRows.length; k++) {
+                          const nx = reconRows[k];
+                          if (nx.manual && nx.mmIdx === r.mmIdx) { span++; manualGroupSkip.add(k); } else break;
                         }
                         if (span > 1) splitSpans.set(i, span);
                       }
@@ -783,15 +800,16 @@ export default function DailyReconcile() {
                     const bank = r.bankIdx != null ? credits[r.bankIdx] : null;
                     const sys = r.sysIdx != null ? sysEntries[r.sysIdx] : null;
                     const isBankSel = r.type === 'bankOnly' && selBank.has(r.bankIdx);
-                    const isSysSel = r.type === 'sysOnly' && selSys === r.sysIdx;
+                    const isSysSel = r.type === 'sysOnly' && selSys.has(r.sysIdx);
                     const isFirstSplit = splitSpans.has(j);
                     const isSplitPart = splitSkip.has(j);
+                    const isManualPart = manualGroupSkip.has(j);
                     return (
                       <tr key={r.key}
-                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart ? ' dr-row-split' : ''}`}
+                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}`}
                         onClick={() => {
                           if (r.type === 'bankOnly') setSelBank(prev => { const next = new Set(prev); if (next.has(r.bankIdx)) next.delete(r.bankIdx); else next.add(r.bankIdx); return next; });
-                          else if (r.type === 'sysOnly') setSelSys(prev => prev === r.sysIdx ? null : r.sysIdx);
+                          else if (r.type === 'sysOnly') setSelSys(prev => { const next = new Set(prev); if (next.has(r.sysIdx)) next.delete(r.sysIdx); else next.add(r.sysIdx); return next; });
                         }}
                         style={{ cursor: (r.type === 'bankOnly' || r.type === 'sysOnly') ? 'pointer' : undefined }}
                       >
@@ -800,15 +818,21 @@ export default function DailyReconcile() {
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit && !r.manual ? 'middle' : undefined }}>
                             {sys ? sys.docNo : (r.splitDocNo || '—')}
                             {isFirstSplit && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
                             {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
-                            {r.manual && r.sysIdx != null && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
+                            {r.manual && r.sysIdx != null && r.bankIdx != null && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
                           </td>
                         )}
                         {!isSplitPart && (
-                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={isFirstSplit ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
+                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
+                        )}
+                        {isManualPart && (
+                          <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sys ? sys.docNo : '—'}</td>
+                        )}
+                        {isManualPart && (
+                          <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                         )}
                       </tr>
                     );
@@ -843,22 +867,23 @@ export default function DailyReconcile() {
             </div>
             )}
 
-            {(selBank.size > 0 || selSys !== null) && (
+            {(selBank.size > 0 || selSys.size > 0) && (
               <div className="dr-match-bar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, flexWrap: 'wrap' }}>
                   {selBank.size > 0 && <span>🏦 {selBank.size} bank ({fmtAmt([...selBank].reduce((s, bi) => s + credits[bi].credit, 0))})</span>}
-                  {selSys !== null && <span>📊 {sysEntries[selSys].docNo} ({fmtAmt(sysEntries[selSys].amount)})</span>}
-                  {selBank.size > 0 && selSys !== null && (() => {
+                  {selSys.size > 0 && <span>📊 {selSys.size} system ({fmtAmt([...selSys].reduce((s, si) => s + sysEntries[si].amount, 0))})</span>}
+                  {selBank.size > 0 && selSys.size > 0 && (() => {
                     const bankTotal = [...selBank].reduce((s, bi) => s + credits[bi].credit, 0);
-                    const d = Math.round((bankTotal - sysEntries[selSys].amount) * 100) / 100;
+                    const sysTotal = [...selSys].reduce((s, si) => s + sysEntries[si].amount, 0);
+                    const d = Math.round((bankTotal - sysTotal) * 100) / 100;
                     return <span style={{ fontWeight: 700, color: Math.abs(d) < 0.005 ? '#166534' : '#b45309' }}>
                       Diff: {Math.abs(d) < 0.005 ? 'Exact' : (d > 0 ? '+' : '') + d.toFixed(2)}
                     </span>;
                   })()}
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-                  {selBank.size > 0 && selSys !== null && <button className="dr-match-btn" onClick={doManualMatch}>✓ Match</button>}
-                  <button className="dr-match-cancel" onClick={() => { setSelBank(new Set()); setSelSys(null); }}>✕ Clear</button>
+                  {selBank.size > 0 && selSys.size > 0 && <button className="dr-match-btn" onClick={doManualMatch}>✓ Match</button>}
+                  <button className="dr-match-cancel" onClick={() => { setSelBank(new Set()); setSelSys(new Set()); }}>✕ Clear</button>
                 </div>
               </div>
             )}
