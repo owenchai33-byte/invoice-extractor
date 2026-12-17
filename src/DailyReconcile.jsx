@@ -399,7 +399,7 @@ export default function DailyReconcile() {
     const recon2 = effectiveRecon(credits, sysEntries, autoMatchOn, manualMatches);
     if (!recon2) return;
     const allRows = [];
-    recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
+    recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: m.bankIdx != null ? 'm' + m.bankIdx : 'ms' + m.sysIdx }));
     recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
     recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
     const tickedRows = allRows.filter(r => checked.has(r.key));
@@ -697,7 +697,7 @@ export default function DailyReconcile() {
               <div className={`dr-recon-stat sys-only${recon.sysOnly.length > 0 ? ' alert' : ''}`}>📊 {recon.sysOnly.length} system only</div>
               <div style={{ flex: 1 }}></div>
               {(() => {
-                const matchedBankTotal = recon.matched.reduce((s, m) => s + credits[m.bankIdx].credit, 0);
+                const matchedBankTotal = recon.matched.filter(m => m.bankIdx != null).reduce((s, m) => s + credits[m.bankIdx].credit, 0);
                 const sysTotal = sysEntries.reduce((s, e) => s + e.amount, 0);
                 const tallied = Math.abs(matchedBankTotal - sysTotal) < 0.01;
                 return (
@@ -724,7 +724,7 @@ export default function DailyReconcile() {
                 const recon2 = effectiveRecon(credits, sysEntries, autoMatchOn, manualMatches);
                 if (!recon2) return;
                 const allRows = [];
-                recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: 'm' + m.bankIdx }));
+                recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: m.bankIdx != null ? 'm' + m.bankIdx : 'ms' + m.sysIdx }));
                 recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
                 recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
                 const tickedRows = allRows.filter(r => checked.has(r.key));
@@ -817,7 +817,7 @@ export default function DailyReconcile() {
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        {!isSplitPart && (
+                        {!isSplitPart && !isManualPart && (
                           <td className="dr-center dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit && !r.manual ? 'middle' : undefined }}>
                             {sys ? sys.docNo : (r.splitDocNo || '—')}
                             {isFirstSplit && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
@@ -825,7 +825,7 @@ export default function DailyReconcile() {
                             {r.manual && r.sysIdx != null && r.bankIdx != null && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
                           </td>
                         )}
-                        {!isSplitPart && (
+                        {!isSplitPart && !isManualPart && (
                           <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
                         )}
                         {isManualPart && (
