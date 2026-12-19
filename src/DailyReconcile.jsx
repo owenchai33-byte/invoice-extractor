@@ -867,7 +867,7 @@ export default function DailyReconcile() {
                     );
                     if (isLastManual) {
                       const mg = manualGroupEnd.get(j);
-                      return <Fragment key={r.key}>{mainRow}<tr key={r.key + '_ind'}><td colSpan={6} style={{ padding: '2px 0', textAlign: 'center', fontSize: 10, color: '#7c3aed', fontWeight: 600, borderTop: 'none' }}>{mg.bankCount} pymt × {mg.sysIdxs.length} bills</td></tr></Fragment>;
+                      return <Fragment key={r.key}>{mainRow}<tr key={r.key + '_ind'}><td colSpan={3} style={{ borderTop: 'none' }}></td><td colSpan={3} style={{ padding: '2px 0', textAlign: 'center', fontSize: 10, color: '#7c3aed', fontWeight: 600, borderTop: 'none' }}>{mg.bankCount} pymt × {mg.sysIdxs.length} bills</td></tr></Fragment>;
                     }
                     return mainRow;
                   }); })()}
