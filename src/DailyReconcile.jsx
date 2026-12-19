@@ -1244,11 +1244,11 @@ const CSS = `
 .dr-summary,.dr-recon-summary{display:none!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-sub-tabs,.dr-dual-upload,.dr-privacy,.dr-check,.dr-match-bar,.dr-unmatch{display:none!important}
 .dr-sel-bank td,.dr-sel-sys td{background:none!important;border-left:none!important}
-.dr-row-manual td,.dr-manual-ind td{background:none!important;border:none!important}
-.dr-manual-first td{border-top:3px solid #7c3aed!important}
-.dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child,.dr-manual-ind td:first-child{border-left:3px solid #7c3aed!important}
-.dr-manual-first td:last-child,.dr-manual-ind td:last-child{border-right:3px solid #7c3aed!important}
-.dr-manual-ind td{border-bottom:3px solid #7c3aed!important}
+.dr-row-manual td,.dr-manual-ind td{background:none!important;border-top:none!important;border-bottom:none!important;border-left:none!important;border-right:none!important}
+.dr-table .dr-manual-first td{border-top:3px solid #7c3aed!important}
+.dr-table .dr-manual-first td:first-child,.dr-table .dr-manual-mid td:first-child,.dr-table .dr-manual-last td:first-child,.dr-table .dr-manual-ind td:first-child{border-left:3px solid #7c3aed!important}
+.dr-table .dr-manual-first td:last-child,.dr-table .dr-manual-ind td:last-child{border-right:3px solid #7c3aed!important}
+.dr-table .dr-manual-ind td{border-bottom:3px solid #7c3aed!important}
 .dr-manual-sysamt{text-align:center!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
