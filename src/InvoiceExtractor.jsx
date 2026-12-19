@@ -934,8 +934,17 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   const [drag,setDrag]=useState(false);
   const [cnValues,setCnValues]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_CN))||{} }catch{ return {} } });
   const [cnNums,setCnNums]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(LS_CNN))||{} }catch{ return {} } });
-  const [dnValue,setDnValue]=useState(()=>{ try{ return parseFloat(localStorage.getItem(LS_DN))||0 }catch{ return 0 } });
-  const [dnNum,setDnNum]=useState(()=>{ try{ return localStorage.getItem(LS_DN+'n')||'' }catch{ return '' } });
+  const [dnList,setDnList]=useState(()=>{
+    try{
+      const raw=localStorage.getItem(LS_DN);
+      if(raw&&raw.startsWith('[')) return JSON.parse(raw);
+      const v=parseFloat(raw)||0;
+      const n=localStorage.getItem(LS_DN+'n')||'';
+      if(v>0||n.trim()) return [{num:n,amount:v}];
+      return [];
+    }catch{ return [] }
+  });
+  const dnTotal=dnList.reduce((s,d)=>s+d.amount,0);
   const [apiKey,setApiKey]=useState('');
   const [keyInput,setKeyInput]=useState('');
   const [showSettings,setShowSettings]=useState(false);
@@ -970,15 +979,13 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   useEffect(()=>{ try{ localStorage.setItem(LS_INV, JSON.stringify(stripImages(invoices))) }catch{} },[invoices,LS_INV]);
   useEffect(()=>{ try{ localStorage.setItem(LS_CN, JSON.stringify(cnValues)) }catch{} },[cnValues,LS_CN]);
   useEffect(()=>{ try{ localStorage.setItem(LS_CNN, JSON.stringify(cnNums)) }catch{} },[cnNums,LS_CNN]);
-  useEffect(()=>{ try{ localStorage.setItem(LS_DN, String(dnValue)) }catch{} },[dnValue,LS_DN]);
-  useEffect(()=>{ try{ localStorage.setItem(LS_DN+'n', dnNum) }catch{} },[dnNum,LS_DN]);
+  useEffect(()=>{ try{ localStorage.setItem(LS_DN, JSON.stringify(dnList)) }catch{} },[dnList,LS_DN]);
   const invRef=useRef(invoices); invRef.current=invoices;
   const cnRef=useRef(cnValues); cnRef.current=cnValues;
   const cnnRef=useRef(cnNums); cnnRef.current=cnNums;
-  const dnRef=useRef(dnValue); dnRef.current=dnValue;
-  const dnnRef=useRef(dnNum); dnnRef.current=dnNum;
+  const dnRef=useRef(dnList); dnRef.current=dnList;
   useEffect(()=>()=>{
-    try{ localStorage.setItem(LS_INV,JSON.stringify(stripImages(invRef.current))); localStorage.setItem(LS_CN,JSON.stringify(cnRef.current)); localStorage.setItem(LS_CNN,JSON.stringify(cnnRef.current)); localStorage.setItem(LS_DN,String(dnRef.current)); localStorage.setItem(LS_DN+'n',dnnRef.current); }catch{}
+    try{ localStorage.setItem(LS_INV,JSON.stringify(stripImages(invRef.current))); localStorage.setItem(LS_CN,JSON.stringify(cnRef.current)); localStorage.setItem(LS_CNN,JSON.stringify(cnnRef.current)); localStorage.setItem(LS_DN,JSON.stringify(dnRef.current)); }catch{}
   },[LS_INV,LS_CN,LS_CNN,LS_DN]);
 
   // Recalculate 0.4%/0.2% subsidies when CN values change (percentages are on amt-cn)
@@ -1463,7 +1470,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   const gS=Math.round((gC+gP1+gP2)*100)/100;
   const totalCn=Object.values(cnValues).reduce((s,v)=>s+v,0);
   const tA=Math.round((gT-gS)*100)/100;
-  const tP=Math.round((tA-totalCn+dnValue)*100)/100;
+  const tP=Math.round((tA-totalCn+dnTotal)*100)/100;
 
   // Total open issues (errors only, for the warning badge at the top)
   const openErrorCount = invoices.reduce((s,i)=>
@@ -1493,7 +1500,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
     d.push(['','','','','','','0.2%:',gP2]);
     d.push(['','','','','','','TOTAL SUBSIDY:',gS]);
     d.push([]);
-    if(dnValue>0) d.push(['','','','',dnNum?'+ DN '+dnNum.trim()+' =':'+ DEBIT NOTE =','RM'+dnValue.toFixed(2)]);
+    dnList.forEach(dn=>{ if(dn.amount>0) d.push(['','','','',dn.num.trim()?'+ DN '+dn.num.trim()+' =':'+ DEBIT NOTE =','RM'+dn.amount.toFixed(2)]); });
     d.push(['','','','','TOTAL AMOUNT PAYABLE = RM'+tP.toFixed(2)]);
     const ws=XLSX.utils.aoa_to_sheet(d);
     ws['!cols']=[{wch:5},{wch:12},{wch:16},{wch:16},{wch:10},{wch:2},{wch:24},{wch:14}];
@@ -1509,12 +1516,11 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
         localStorage.setItem(`${LS_INV}_bak`,JSON.stringify(stripImages(invoices)));
         localStorage.setItem(`${LS_CN}_bak`,JSON.stringify(cnValues));
         localStorage.setItem(`${LS_CNN}_bak`,JSON.stringify(cnNums));
-        localStorage.setItem(`${LS_DN}_bak`,String(dnValue));
-        localStorage.setItem(`${LS_DN+'n'}_bak`,dnNum);
+        localStorage.setItem(`${LS_DN}_bak`,JSON.stringify(dnList));
         setUndoAvailable(true);
       }catch{}
     }
-    setInvoices([]);setUploading(false);setProcessing(false);setError(null);setCnValues({});setCnNums({});setDnValue(0);setDnNum('');setManualEntry({});setPreviewInvId(null);if(fileRef.current)fileRef.current.value='';
+    setInvoices([]);setUploading(false);setProcessing(false);setError(null);setCnValues({});setCnNums({});setDnList([]);setManualEntry({});setPreviewInvId(null);if(fileRef.current)fileRef.current.value='';
   };
 
   const undo=()=>{
@@ -1524,14 +1530,12 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
         setInvoices(inv);
         setCnValues(JSON.parse(localStorage.getItem(`${LS_CN}_bak`)||'{}'));
         setCnNums(JSON.parse(localStorage.getItem(`${LS_CNN}_bak`)||'{}'));
-        setDnValue(parseFloat(localStorage.getItem(`${LS_DN}_bak`))||0);
-        setDnNum(localStorage.getItem(`${LS_DN+'n'}_bak`)||'');
+        try{ setDnList(JSON.parse(localStorage.getItem(`${LS_DN}_bak`))||[]); }catch{ setDnList([]); }
       }
       localStorage.removeItem(`${LS_INV}_bak`);
       localStorage.removeItem(`${LS_CN}_bak`);
       localStorage.removeItem(`${LS_CNN}_bak`);
       localStorage.removeItem(`${LS_DN}_bak`);
-      localStorage.removeItem(`${LS_DN+'n'}_bak`);
     }catch{}
     setUndoAvailable(false);
   };
@@ -1958,26 +1962,32 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
           </table>
           </div>
 
-          {/* DEBIT NOTE — simple row below table, hidden when empty */}
-          {(dnValue > 0 || dnNum) ? (
-            <div className="noP" style={{ margin: '8px 0', padding: '8px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontWeight: 700, fontSize: 13, color: '#0369a1', whiteSpace: 'nowrap' }}>DEBIT NOTE</span>
-              <input type="text" value={dnNum} placeholder="DN no." onChange={e => setDnNum(e.target.value)} className="noP"
-                style={{ width: 120, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 13, fontFamily: 'inherit', color: '#0369a1' }} />
-              <input type="number" step="0.01" value={dnValue || ''} placeholder="0.00" onChange={e => setDnValue(parseFloat(e.target.value) || 0)} className="noP"
-                style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', textAlign: 'right', color: '#0369a1' }} />
-              <button onClick={() => { setDnValue(0); setDnNum(''); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Clear DN">✕</button>
-            </div>
-          ) : (
-            <div className="noP" style={{ margin: '8px 0' }}>
-              <button onClick={() => setDnNum(' ')} style={{ background: 'none', border: '1px dashed #bae6fd', borderRadius: 6, padding: '6px 14px', cursor: 'pointer', fontSize: 12, color: '#0369a1' }}>+ Add Debit Note</button>
-            </div>
-          )}
+          {/* DEBIT NOTES — multiple rows below table */}
+          <div className="noP" style={{ margin: '8px 0' }}>
+            {dnList.map((dn, di) => (
+              <div key={di} style={{ padding: '6px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                <span style={{ fontWeight: 700, fontSize: 13, color: '#0369a1', whiteSpace: 'nowrap' }}>DN</span>
+                <input type="text" value={dn.num} placeholder="DN no." onChange={e => { const v=[...dnList]; v[di]={...v[di],num:e.target.value}; setDnList(v); }} className="noP"
+                  id={`dn-num-${di}`}
+                  onKeyDown={e => { if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();document.getElementById(`dn-amt-${di}`)?.focus();} }}
+                  style={{ width: 120, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 13, fontFamily: 'inherit', color: '#0369a1' }} />
+                <input type="number" step="0.01" value={dn.amount || ''} placeholder="0.00" onChange={e => { const v=[...dnList]; v[di]={...v[di],amount:parseFloat(e.target.value)||0}; setDnList(v); }} className="noP"
+                  id={`dn-amt-${di}`}
+                  style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', textAlign: 'right', color: '#0369a1' }} />
+                <button onClick={() => setDnList(dnList.filter((_,k)=>k!==di))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Remove DN">✕</button>
+              </div>
+            ))}
+            <button onClick={() => { setDnList([...dnList,{num:'',amount:0}]); setTimeout(()=>document.getElementById(`dn-num-${dnList.length}`)?.focus(),50); }} style={{ background: 'none', border: '1px dashed #bae6fd', borderRadius: 6, padding: '6px 14px', cursor: 'pointer', fontSize: 12, color: '#0369a1' }}>+ Add Debit Note</button>
+          </div>
 
           {/* TOTAL AMOUNT PAYABLE */}
           <div className="total-payable" style={{marginTop:16,textAlign:'right'}}>
-            {dnValue > 0 && <div className="noP" style={{fontSize:22,fontWeight:700,letterSpacing:0.5,color:'#0369a1',marginBottom:4}}>+ DEBIT NOTE{dnNum.trim() ? ` (${dnNum.trim()})` : ''} = {fmt(dnValue)}</div>}
-            <div className="printOnly">{dnValue > 0 && <div style={{fontSize:18,fontWeight:700,color:'#0369a1',marginBottom:4}}>+ DEBIT NOTE{dnNum.trim() ? ` (${dnNum.trim()})` : ''} = {fmt(dnValue)}</div>}</div>
+            {dnList.filter(d=>d.amount>0).map((dn,di)=>(
+              <div key={di} className="noP" style={{fontSize:22,fontWeight:700,letterSpacing:0.5,color:'#0369a1',marginBottom:4}}>+ DEBIT NOTE{dn.num.trim() ? ` (${dn.num.trim()})` : ''} = {fmt(dn.amount)}</div>
+            ))}
+            <div className="printOnly">{dnList.filter(d=>d.amount>0).map((dn,di)=>(
+              <div key={di} style={{fontSize:18,fontWeight:700,color:'#0369a1',marginBottom:4}}>+ DEBIT NOTE{dn.num.trim() ? ` (${dn.num.trim()})` : ''} = {fmt(dn.amount)}</div>
+            ))}</div>
             <div style={{fontSize:22,fontWeight:700,letterSpacing:0.5}}>
               TOTAL AMOUNT PAYABLE = {fmt(tP)}
             </div>
