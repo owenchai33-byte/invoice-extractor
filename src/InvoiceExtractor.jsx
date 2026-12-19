@@ -1966,14 +1966,14 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
           <div className="noP" style={{ margin: '8px 0' }}>
             {dnList.map((dn, di) => (
               <div key={di} style={{ padding: '6px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-                <span style={{ fontWeight: 700, fontSize: 13, color: '#0369a1', whiteSpace: 'nowrap' }}>DN</span>
+                <span style={{ fontWeight: 700, fontSize: 16, color: '#0369a1', whiteSpace: 'nowrap' }}>DN</span>
                 <input type="text" value={dn.num} placeholder="DN no." onChange={e => { const v=[...dnList]; v[di]={...v[di],num:e.target.value}; setDnList(v); }} className="noP"
                   id={`dn-num-${di}`}
                   onKeyDown={e => { if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();document.getElementById(`dn-amt-${di}`)?.focus();} }}
-                  style={{ width: 120, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 13, fontFamily: 'inherit', color: '#0369a1' }} />
+                  style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontFamily: 'inherit', color: '#0369a1' }} />
                 <input type="number" step="0.01" value={dn.amount || ''} placeholder="0.00" onChange={e => { const v=[...dnList]; v[di]={...v[di],amount:parseFloat(e.target.value)||0}; setDnList(v); }} className="noP"
                   id={`dn-amt-${di}`}
-                  style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', textAlign: 'right', color: '#0369a1' }} />
+                  style={{ width: 160, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', textAlign: 'right', color: '#0369a1' }} />
                 <button onClick={() => setDnList(dnList.filter((_,k)=>k!==di))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Remove DN">✕</button>
               </div>
             ))}
