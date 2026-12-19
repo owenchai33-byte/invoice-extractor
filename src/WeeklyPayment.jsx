@@ -429,23 +429,29 @@ export default function WeeklyPayment() {
           )}
 
           <div className="wp-footer">
-            <div className="wp-epay">
-              <span className="wp-epay-star">*</span>
-              <span className="wp-epay-label">EPAY BALANCE: RM</span>
-              <input
-                className="wp-epay-input"
-                type="number"
-                value={data1.epayBalance}
-                onChange={e => {
-                  const patch = { epayBalance: e.target.value };
-                  patch.epayDate = e.target.value
-                    ? new Date().toLocaleString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
-                    : '';
-                  updateWeekData(weekDate, data1, patch);
-                }}
-                placeholder="0.00"
-              />
-              {data1.epayDate && <span className="wp-epay-ts">{data1.epayDate}</span>}
+            <div>
+              <div className="wp-epay">
+                <span className="wp-epay-star">*</span>
+                <span className="wp-epay-label">EPAY BALANCE: RM</span>
+                <input
+                  className="wp-epay-input"
+                  type="number"
+                  value={data1.epayBalance}
+                  onChange={e => {
+                    const patch = { epayBalance: e.target.value };
+                    patch.epayDate = e.target.value
+                      ? new Date().toLocaleString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
+                      : '';
+                    updateWeekData(weekDate, data1, patch);
+                  }}
+                  placeholder="0.00"
+                />
+                {data1.epayDate && <span className="wp-epay-ts">{data1.epayDate}</span>}
+              </div>
+              <div className="wp-epay-info">
+                <div>JOMPAY BILLER CODE: 2360</div>
+                <div>REF-1: 266870</div>
+              </div>
             </div>
             <div className="wp-prepared">
               <div>
@@ -512,11 +518,17 @@ export default function WeeklyPayment() {
         )}
 
         <div className="wp-footer">
-          <div className="wp-epay">
-            <span className="wp-epay-star">*</span>
-            <span>EPAY BALANCE: RM</span>
-            <span className="wp-epay-fv">{data1.epayBalance ? nf(data1.epayBalance) : ''}</span>
-            {data1.epayDate && <span className="wp-epay-fd">({data1.epayDate})</span>}
+          <div>
+            <div className="wp-epay">
+              <span className="wp-epay-star">*</span>
+              <span>EPAY BALANCE: RM</span>
+              <span className="wp-epay-fv">{data1.epayBalance ? nf(data1.epayBalance) : ''}</span>
+              {data1.epayDate && <span className="wp-epay-fd">({data1.epayDate})</span>}
+            </div>
+            <div className="wp-epay-info">
+              <div>JOMPAY BILLER CODE: 2360</div>
+              <div>REF-1: 266870</div>
+            </div>
           </div>
           <div className="wp-prepared">
             <div><span className="wp-prepared-label">Prepared by </span><span className="wp-prepared-fv">{data1.preparedBy || 'Sabrina'}</span></div>
@@ -606,6 +618,7 @@ const CSS = `
 .wp-epay-ts{font-size:11px;color:#71717a;margin-left:6px}
 .wp-epay-fv{font-weight:600}
 .wp-epay-fd{margin-left:4px;font-size:11px;color:#555}
+.wp-epay-info{font-size:11px;color:#52525b;margin-top:2px;padding-left:14px}
 
 .wp-prepared{font-size:12px;color:#52525b;text-align:right}
 .wp-prepared-label{font-weight:500}
