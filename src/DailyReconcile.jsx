@@ -789,16 +789,18 @@ export default function DailyReconcile() {
                       if (r.manual && r.mmIdx != null) {
                         let span = 1;
                         const allSysIdxs = r.sysIdx != null ? [r.sysIdx] : [];
+                        const allBankIdxs = r.bankIdx != null ? [r.bankIdx] : [];
                         for (let k = i + 1; k < reconRows.length; k++) {
                           const nx = reconRows[k];
                           if (nx.manual && nx.mmIdx === r.mmIdx) {
                             span++; manualGroupSkip.add(k);
                             if (nx.sysIdx != null) allSysIdxs.push(nx.sysIdx);
+                            if (nx.bankIdx != null) allBankIdxs.push(nx.bankIdx);
                           } else break;
                         }
                         if (span > 1) {
                           splitSpans.set(i, span);
-                          manualGroupInfo.set(i, { sysIdxs: allSysIdxs });
+                          manualGroupInfo.set(i, { sysIdxs: allSysIdxs, bankCount: allBankIdxs.length });
                         }
                       }
                     }
@@ -851,6 +853,7 @@ export default function DailyReconcile() {
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
                                   <div key={k} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</div>
                                 ))}
+                                <div style={{ fontSize: 10, color: '#71717a', textAlign: 'right', marginTop: 2 }}>{manualGroupInfo.get(j).bankCount} pymt × {manualGroupInfo.get(j).sysIdxs.length} bills</div>
                               </div>
                             ) : (sys ? fmtAmt(sys.amount) : '—')}
                           </td>
