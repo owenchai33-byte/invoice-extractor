@@ -1155,7 +1155,7 @@ export default function DailyReconcile() {
                                   {hasSplits ? splitRows.map((sp, si) => (
                                     <div key={'sp' + si} className="dr-v-row">
                                       <span className="dr-v-lbl">INVOICE NO.:</span>
-                                      <span className="dr-v-fill" style={{ borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
+                                      <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                       <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
                                       <span className="dr-v-fill dr-v-amt-val" style={{ borderBottom: '1px solid #000' }}>{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
                                     </div>
@@ -1207,7 +1207,7 @@ export default function DailyReconcile() {
                                 {hasSplits ? splitRows.map((sp, si) => (
                                   <div key={'sp' + si} className="dr-v-row">
                                     <span className="dr-v-lbl">INVOICE NO.:</span>
-                                    <span className="dr-v-fill" style={{ borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
+                                    <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                     <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
                                     <span className="dr-v-fill dr-v-amt-val" style={{ borderBottom: '1px solid #000' }}>{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
                                   </div>
