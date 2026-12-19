@@ -609,16 +609,16 @@ const CSS = `
 .wp-total-val{text-align:right;font-size:15px;color:#18181b;font-variant-numeric:tabular-nums}
 
 .wp-footer{display:flex;justify-content:space-between;align-items:flex-start;margin-top:16px;padding:0 4px}
-.wp-epay{display:flex;align-items:center;gap:4px;font-size:12px;color:#18181b;font-weight:700}
+.wp-epay{display:flex;align-items:center;gap:4px;font-size:13px;color:#18181b;font-weight:700}
 .wp-epay-star{font-weight:700;color:#18181b}
-.wp-epay-label{font-weight:600}
-.wp-epay-input{width:100px;border:1px solid #d4d4d8;border-radius:4px;padding:4px 6px;font-size:12px;text-align:right;font-family:inherit}
+.wp-epay-label{font-weight:700}
+.wp-epay-input{width:100px;border:1px solid #d4d4d8;border-radius:4px;padding:4px 6px;font-size:13px;text-align:right;font-family:inherit;font-weight:700}
 .wp-epay-input::-webkit-inner-spin-button,.wp-epay-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .wp-epay-input{-moz-appearance:textfield}
-.wp-epay-ts{font-size:11px;color:#71717a;margin-left:6px}
-.wp-epay-fv{font-weight:600}
-.wp-epay-fd{margin-left:4px;font-size:11px;color:#555}
-.wp-epay-info{font-size:11px;color:#52525b;margin-top:2px;padding-left:14px}
+.wp-epay-ts{font-size:12px;color:#18181b;margin-left:6px;font-weight:700}
+.wp-epay-fv{font-weight:700}
+.wp-epay-fd{margin-left:4px;font-size:12px;color:#18181b;font-weight:700}
+.wp-epay-info{font-size:12px;color:#18181b;font-weight:700;margin-top:2px;padding-left:14px}
 
 .wp-prepared{font-size:12px;color:#52525b;text-align:right}
 .wp-prepared-label{font-weight:500}
