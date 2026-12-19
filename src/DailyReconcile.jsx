@@ -830,18 +830,13 @@ export default function DailyReconcile() {
                           <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <>
-                                {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <div key={k}>{sysEntries[si].docNo}</div>
-                                ))}
                                 {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
-                                <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>
                               </>
                             ) : (
                               <>
                                 {sys ? sys.docNo : (r.splitDocNo || '—')}
                                 {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
                                 {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
-                                {r.manual && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
                               </>
                             )}
                           </td>
@@ -849,9 +844,12 @@ export default function DailyReconcile() {
                         {!isSplitPart && !isManualPart && (
                           <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={isFirstSplit ? { verticalAlign: 'middle' } : undefined}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
-                              <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end' }}>
+                              <div>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <span key={k} style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</span>
+                                  <div key={k} style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'baseline' }}>
+                                    <span style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sysEntries[si].docNo}</span>
+                                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</span>
+                                  </div>
                                 ))}
                               </div>
                             ) : (sys ? fmtAmt(sys.amount) : '—')}
