@@ -830,6 +830,9 @@ export default function DailyReconcile() {
                           <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <>
+                                {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
+                                  <div key={k}>{sysEntries[si].docNo}</div>
+                                ))}
                                 {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
                               </>
                             ) : (
@@ -846,10 +849,7 @@ export default function DailyReconcile() {
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <div>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <div key={k} style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'baseline' }}>
-                                    <span style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{sysEntries[si].docNo}</span>
-                                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</span>
-                                  </div>
+                                  <div key={k} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</div>
                                 ))}
                               </div>
                             ) : (sys ? fmtAmt(sys.amount) : '—')}
