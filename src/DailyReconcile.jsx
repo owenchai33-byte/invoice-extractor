@@ -774,9 +774,10 @@ export default function DailyReconcile() {
                     const splitSpans = new Map();
                     const splitSkip = new Set();
                     const manualGroupSkip = new Set();
+                    const manualGroupLabel = new Map();
                     const manualGroupInfo = new Map();
                     for (let i = 0; i < reconRows.length; i++) {
-                      if (splitSkip.has(i) || manualGroupSkip.has(i)) continue;
+                      if (splitSkip.has(i) || manualGroupSkip.has(i) || manualGroupLabel.has(i)) continue;
                       const r = reconRows[i];
                       if (r.sysIdx != null && r.type === 'matched' && !r.manual) {
                         let span = 1;
@@ -790,18 +791,21 @@ export default function DailyReconcile() {
                         let span = 1;
                         let bankCount = r.bankIdx != null ? 1 : 0;
                         let sysCount = r.sysIdx != null ? 1 : 0;
-                        const groupSysIdxs = r.sysIdx != null ? [r.sysIdx] : [];
+                        let firstPartIdx = null;
                         for (let k = i + 1; k < reconRows.length; k++) {
                           const nx = reconRows[k];
                           if (nx.manual && nx.mmIdx === r.mmIdx) {
-                            span++; manualGroupSkip.add(k);
+                            span++;
+                            if (firstPartIdx === null) firstPartIdx = k;
+                            else manualGroupSkip.add(k);
                             if (nx.bankIdx != null) bankCount++;
-                            if (nx.sysIdx != null) { sysCount++; groupSysIdxs.push(nx.sysIdx); }
+                            if (nx.sysIdx != null) sysCount++;
                           } else break;
                         }
                         if (span > 1) {
                           splitSpans.set(i, span);
-                          manualGroupInfo.set(i, { bankCount, sysCount, sysIdxs: groupSysIdxs });
+                          manualGroupInfo.set(i, { bankCount, sysCount });
+                          if (firstPartIdx != null) manualGroupLabel.set(firstPartIdx, { bankCount, sysCount, labelSpan: span - 1 });
                         }
                       }
                     }
@@ -815,7 +819,7 @@ export default function DailyReconcile() {
                     const isSysSel = r.type === 'sysOnly' && selSys.has(r.sysIdx);
                     const isFirstSplit = splitSpans.has(j);
                     const isSplitPart = splitSkip.has(j);
-                    const isManualPart = manualGroupSkip.has(j);
+                    const isManualPart = manualGroupSkip.has(j) || manualGroupLabel.has(j);
                     const bracketCls = r.manual && (isFirstSplit || isManualPart) ? (isFirstSplit ? (' dr-manual-first' + (splitSpans.get(j) === 1 ? ' dr-manual-last' : '')) : (j + 1 >= reconRows.length || !reconRows[j + 1]?.manual || reconRows[j + 1]?.mmIdx !== r.mmIdx ? ' dr-manual-last' : ' dr-manual-mid')) : '';
                     return (
                       <tr key={r.key}
@@ -830,27 +834,35 @@ export default function DailyReconcile() {
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        {!isSplitPart && !isManualPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit && !r.manual ? 'middle' : undefined }}>
-                            {sys ? sys.docNo : (r.splitDocNo || '—')}
-                            {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
-                            {isFirstSplit && r.manual && manualGroupInfo.has(j) && (
-                              <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600, marginTop: 2 }}>{manualGroupInfo.get(j).bankCount} pymt → {manualGroupInfo.get(j).sysCount} bill{manualGroupInfo.get(j).sysCount !== 1 ? 's' : ''}</div>
+                        {!isSplitPart && !manualGroupSkip.has(j) && (
+                          <td className="dr-center dr-eq-col"
+                            rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : (manualGroupLabel.has(j) ? manualGroupLabel.get(j).labelSpan : undefined)}
+                            style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: (isFirstSplit && !r.manual) || manualGroupLabel.has(j) ? 'middle' : undefined }}>
+                            {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
+                              <>
+                                {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
+                                <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>
+                              </>
+                            ) : manualGroupLabel.has(j) ? (
+                              <div style={{ fontSize: 11, color: '#7c3aed', fontWeight: 600, textAlign: 'center' }}>
+                                {manualGroupLabel.get(j).bankCount} pymt {'>'} {manualGroupLabel.get(j).sysCount} bill{manualGroupLabel.get(j).sysCount !== 1 ? 's' : ''}
+                              </div>
+                            ) : (
+                              <>
+                                {sys ? sys.docNo : (r.splitDocNo || '—')}
+                                {isFirstSplit && !r.manual && <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>Split ×{splitSpans.get(j)}</div>}
+                                {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
+                                {r.manual && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
+                              </>
                             )}
-                            {r.manual && r.diff != null && Math.abs(r.diff) >= 0.005 && <span style={{ fontSize: 10, color: '#b45309', marginLeft: 4 }}>({r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)})</span>}
-                            {r.manual && <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>}
                           </td>
                         )}
-                        {isManualPart && (
-                          <td className="dr-center dr-eq-col" style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>
-                            {sys ? sys.docNo : '—'}
+                        {!isSplitPart && (
+                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>
+                            {r.manual && (isFirstSplit || isManualPart) && sys ? (
+                              <><div style={{ fontSize: 10, color: '#71717a', fontWeight: 400 }}>{sys.docNo}</div>{fmtAmt(sys.amount)}</>
+                            ) : (sys ? fmtAmt(sys.amount) : '—')}
                           </td>
-                        )}
-                        {!isSplitPart && !isManualPart && (
-                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>{sys ? fmtAmt(sys.amount) : '—'}</td>
-                        )}
-                        {isManualPart && (
-                          <td className="dr-amt dr-eq-col">{sys ? fmtAmt(sys.amount) : '—'}</td>
                         )}
                       </tr>
                     );
