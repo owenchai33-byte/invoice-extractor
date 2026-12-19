@@ -823,7 +823,7 @@ export default function DailyReconcile() {
                     const isLastManual = manualGroupEnd.has(j);
                     const mainRow = (
                       <tr key={r.key}
-                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}`}
+                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}${isFirstSplit && r.manual ? ' dr-manual-first' : ''}${isManualPart && !isLastManual ? ' dr-manual-mid' : ''}${isLastManual ? ' dr-manual-last' : ''}`}
                         onClick={() => {
                           if (r.type === 'bankOnly') setSelBank(prev => { const next = new Set(prev); if (next.has(r.bankIdx)) next.delete(r.bankIdx); else next.add(r.bankIdx); return next; });
                           else if (r.type === 'sysOnly') setSelSys(prev => { const next = new Set(prev); if (next.has(r.sysIdx)) next.delete(r.sysIdx); else next.add(r.sysIdx); return next; });
@@ -1206,6 +1206,11 @@ const CSS = `
 .dr-sel-bank td{background:#dbeafe!important;border-left:3px solid #2563eb}
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-manual td{background:#faf5ff}
+.dr-manual-first td:first-child{border-left:3px solid #7c3aed;border-top:1px solid #c4b5fd}
+.dr-manual-mid td:first-child{border-left:3px solid #7c3aed}
+.dr-manual-last td:first-child{border-left:3px solid #7c3aed;border-bottom:1px solid #c4b5fd}
+.dr-manual-first td{border-top:1px solid #c4b5fd}
+.dr-manual-last td{border-bottom:1px solid #c4b5fd}
 .dr-row-split td{border-bottom:1px dashed #c4b5fd}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
