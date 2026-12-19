@@ -835,7 +835,7 @@ export default function DailyReconcile() {
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && !isManualPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
+                          <td className={`dr-center dr-eq-col${isFirstSplit && r.manual ? ' dr-manual-span' : ''}`} rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
@@ -854,7 +854,7 @@ export default function DailyReconcile() {
                           </td>
                         )}
                         {!isSplitPart && !isManualPart && (
-                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={isFirstSplit ? { verticalAlign: 'middle' } : undefined}>
+                          <td className={`dr-amt dr-eq-col${isFirstSplit && r.manual ? ' dr-manual-span' : ''}`} rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={isFirstSplit ? { verticalAlign: 'middle' } : undefined}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <div>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
@@ -1208,7 +1208,7 @@ const CSS = `
 .dr-manual-first td{border-top:3px solid #7c3aed}
 .dr-manual-last td{border-bottom:3px solid #7c3aed}
 .dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child{border-left:3px solid #7c3aed}
-.dr-manual-first td:last-child{border-right:3px solid #7c3aed}
+.dr-manual-span{border-bottom:3px solid #7c3aed;border-right:3px solid #7c3aed}
 .dr-manual-sysamt{text-align:right}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
@@ -1245,7 +1245,7 @@ const CSS = `
 .dr-table .dr-manual-first td{border-top:3px solid #7c3aed!important}
 .dr-table .dr-manual-last td{border-bottom:3px solid #7c3aed!important}
 .dr-table .dr-manual-first td:first-child,.dr-table .dr-manual-mid td:first-child,.dr-table .dr-manual-last td:first-child{border-left:3px solid #7c3aed!important}
-.dr-table .dr-manual-first td:last-child{border-right:3px solid #7c3aed!important}
+.dr-table .dr-manual-span{border-bottom:3px solid #7c3aed!important;border-right:3px solid #7c3aed!important}
 .dr-manual-sysamt{text-align:center!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
