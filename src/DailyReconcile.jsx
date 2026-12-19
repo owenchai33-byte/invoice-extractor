@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, Fragment } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
@@ -841,6 +841,7 @@ export default function DailyReconcile() {
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
                                   <div key={k} style={{ marginBottom: k < manualGroupInfo.get(j).sysIdxs.length - 1 ? 6 : 0 }}>{sysEntries[si].docNo}</div>
                                 ))}
+                                <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>{manualGroupInfo.get(j).bankCount} pymt × {manualGroupInfo.get(j).sysIdxs.length} bills</div>
                                 {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
                               </>
                             ) : (
@@ -865,10 +866,6 @@ export default function DailyReconcile() {
                         )}
                       </tr>
                     );
-                    if (isLastManual) {
-                      const mg = manualGroupEnd.get(j);
-                      return <Fragment key={r.key}>{mainRow}<tr key={r.key + '_ind'} className="dr-manual-ind"><td colSpan={3} style={{ borderTop: 'none' }}></td><td colSpan={3} style={{ padding: '2px 0', textAlign: 'center', color: '#7c3aed', fontWeight: 600, borderTop: 'none' }}>{mg.bankCount} pymt × {mg.sysIdxs.length} bills</td></tr></Fragment>;
-                    }
                     return mainRow;
                   }); })()}
                   {reconRows.length === 0 && (
@@ -1207,11 +1204,11 @@ const CSS = `
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-split td{border-bottom:1px dashed #c4b5fd}
 .dr-row-manual td{background:#faf5ff}
-.dr-manual-first td,.dr-manual-mid td,.dr-manual-last td{border-bottom:none}
+.dr-manual-first td,.dr-manual-mid td{border-bottom:none}
 .dr-manual-first td{border-top:3px solid #7c3aed}
-.dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child,.dr-manual-ind td:first-child{border-left:3px solid #7c3aed}
-.dr-manual-first td:last-child,.dr-manual-ind td:last-child{border-right:3px solid #7c3aed}
-.dr-manual-ind td{border-bottom:3px solid #7c3aed;border-top:none}
+.dr-manual-last td{border-bottom:3px solid #7c3aed}
+.dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child{border-left:3px solid #7c3aed}
+.dr-manual-first td:last-child{border-right:3px solid #7c3aed}
 .dr-manual-sysamt{text-align:right}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
@@ -1244,11 +1241,11 @@ const CSS = `
 .dr-summary,.dr-recon-summary{display:none!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-sub-tabs,.dr-dual-upload,.dr-privacy,.dr-check,.dr-match-bar,.dr-unmatch{display:none!important}
 .dr-sel-bank td,.dr-sel-sys td{background:none!important;border-left:none!important}
-.dr-row-manual td,.dr-manual-ind td{background:none!important;border-top:none!important;border-bottom:none!important;border-left:none!important;border-right:none!important}
+.dr-row-manual td{background:none!important;border-top:none!important;border-bottom:none!important;border-left:none!important;border-right:none!important}
 .dr-table .dr-manual-first td{border-top:3px solid #7c3aed!important}
-.dr-table .dr-manual-first td:first-child,.dr-table .dr-manual-mid td:first-child,.dr-table .dr-manual-last td:first-child,.dr-table .dr-manual-ind td:first-child{border-left:3px solid #7c3aed!important}
-.dr-table .dr-manual-first td:last-child,.dr-table .dr-manual-ind td:last-child{border-right:3px solid #7c3aed!important}
-.dr-table .dr-manual-ind td{border-bottom:3px solid #7c3aed!important}
+.dr-table .dr-manual-last td{border-bottom:3px solid #7c3aed!important}
+.dr-table .dr-manual-first td:first-child,.dr-table .dr-manual-mid td:first-child,.dr-table .dr-manual-last td:first-child{border-left:3px solid #7c3aed!important}
+.dr-table .dr-manual-first td:last-child{border-right:3px solid #7c3aed!important}
 .dr-manual-sysamt{text-align:center!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
