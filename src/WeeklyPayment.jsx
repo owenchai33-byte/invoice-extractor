@@ -609,7 +609,7 @@ const CSS = `
 .wp-total-val{text-align:right;font-size:15px;color:#18181b;font-variant-numeric:tabular-nums}
 
 .wp-footer{display:flex;justify-content:space-between;align-items:flex-start;margin-top:16px;padding:0 4px}
-.wp-epay{display:flex;align-items:center;gap:4px;font-size:12px;color:#52525b}
+.wp-epay{display:flex;align-items:center;gap:4px;font-size:12px;color:#18181b;font-weight:700}
 .wp-epay-star{font-weight:700;color:#18181b}
 .wp-epay-label{font-weight:600}
 .wp-epay-input{width:100px;border:1px solid #d4d4d8;border-radius:4px;padding:4px 6px;font-size:12px;text-align:right;font-family:inherit}
