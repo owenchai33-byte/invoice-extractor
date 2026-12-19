@@ -775,8 +775,8 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
     calc.customSubsidies.filter(cs => cs.amount > 0).forEach(cs => {
       d.push(['', `${cs.name || 'CUSTOM DISCOUNT'} (${cs.qty} x RM${cs.rate.toFixed(2)}):`, '', '-', cs.amount]);
     });
-    d.push(['', 'OTHER DISCOUNT:', '', calc.otherDiscount ? '-' : '', calc.otherDiscount || '']);
-    d.push(['', 'CREDIT NOTE:', '', calc.creditNote ? '-' : '', calc.creditNote || '']);
+    if (calc.otherDiscount) d.push(['', 'OTHER DISCOUNT:', '', '-', calc.otherDiscount]);
+    if (calc.creditNote) d.push(['', 'CREDIT NOTE:', '', '-', calc.creditNote]);
     dnList.forEach(dn => { if (dn.amount > 0) d.push(['', dn.num.trim() ? '+ DN ' + dn.num.trim() + ':' : '+ DEBIT NOTE:', '', '+', dn.amount]); });
     d.push(['', 'TOTAL AMOUNT PAYABLE:', '', '', (payableOverride != null ? payableOverride : calc.payable) + dnTotal]);
     const ws = XLSX.utils.aoa_to_sheet(d);
@@ -1048,18 +1048,18 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
               {calc.customSubsidies.filter(cs => cs.amount > 0).map(cs => (
                 <SumRow key={cs.id} label={`${cs.name || 'CUSTOM DISCOUNT'} (${cs.qty} x RM${cs.rate.toFixed(2)}):`} value={cs.amount} />
               ))}
-              {/* OTHER DISCOUNT — editable */}
-              <tr>
+              {/* OTHER DISCOUNT — editable, hidden on print when 0 */}
+              <tr className={otherDiscount ? '' : 'noP'}>
                 <td style={T.bxL}>OTHER DISCOUNT:</td>
                 <td style={T.bxM}>{otherDiscount ? '-' : ''}</td>
                 <td style={T.bxR}>
                   <NumberField value={otherDiscount} onCommit={setOtherDiscount}
                     style={{ width: '100%', border: '1px solid #ccc', borderRadius: 3, padding: '3px 4px', fontSize: 15, fontFamily: F, textAlign: 'right', boxSizing: 'border-box' }} />
-                  <span className="printOnly">{otherDiscount ? fmt(otherDiscount) : ''}</span>
+                  <span className="printOnly">{fmt(otherDiscount)}</span>
                 </td>
               </tr>
-              {/* CREDIT NOTE — editable */}
-              <tr>
+              {/* CREDIT NOTE — editable, hidden on print when 0 */}
+              <tr className={creditNote ? '' : 'noP'}>
                 <td style={T.bxL}>CREDIT NOTE:</td>
                 <td style={T.bxM}>{creditNote ? '-' : ''}</td>
                 <td style={T.bxR}>
