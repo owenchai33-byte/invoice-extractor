@@ -1140,11 +1140,17 @@ export default function DailyReconcile() {
                                     <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                     <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                                   </div>
+                                  {hasSplits && splitRows.length > 1 && splitRows.slice(1).map((_, oi) => (
+                                    <div key={'or' + oi} className="dr-v-row" style={{ justifyContent: 'flex-end' }}>
+                                      <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                      <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                                    </div>
+                                  ))}
                                   {entries.map((d, ei) => (
                                     <div key={ei} className="dr-v-row">
                                       <span className="dr-v-lbl">REF NO.:</span>
                                       <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
-                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>{hasSplits ? 'SPLIT AMOUNT: RM' : 'AMOUNT: RM'}</span>
                                       <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
                                     </div>
                                   ))}
@@ -1192,11 +1198,17 @@ export default function DailyReconcile() {
                                   <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                   <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                                 </div>
+                                {hasSplits && splitRows.length > 1 && splitRows.slice(1).map((_, oi) => (
+                                  <div key={'or' + oi} className="dr-v-row" style={{ justifyContent: 'flex-end' }}>
+                                    <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                    <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                                  </div>
+                                ))}
                                 {entries.map((d, ei) => (
                                   <div key={ei} className="dr-v-row">
                                     <span className="dr-v-lbl">REF NO.:</span>
                                     <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
-                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>{hasSplits ? 'SPLIT AMOUNT: RM' : 'AMOUNT: RM'}</span>
                                     <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
                                   </div>
                                 ))}
@@ -1205,7 +1217,7 @@ export default function DailyReconcile() {
                                   <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                                 </div>
                                 {hasSplits ? splitRows.map((sp, si) => (
-                                  <div key={'sp' + si} className="dr-v-row">
+                                  <div key={'or' + si} className="dr-v-row">
                                     <span className="dr-v-lbl">INVOICE NO.:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                     <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
