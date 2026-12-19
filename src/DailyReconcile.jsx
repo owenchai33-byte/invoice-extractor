@@ -774,11 +774,9 @@ export default function DailyReconcile() {
                     const splitSpans = new Map();
                     const splitSkip = new Set();
                     const manualGroupSkip = new Set();
-                    const manualGroupLabel = new Map();
                     const manualGroupInfo = new Map();
-                    const manualGroupAll = new Set();
                     for (let i = 0; i < reconRows.length; i++) {
-                      if (splitSkip.has(i) || manualGroupSkip.has(i) || manualGroupLabel.has(i)) continue;
+                      if (splitSkip.has(i) || manualGroupSkip.has(i)) continue;
                       const r = reconRows[i];
                       if (r.sysIdx != null && r.type === 'matched' && !r.manual) {
                         let span = 1;
@@ -790,25 +788,17 @@ export default function DailyReconcile() {
                       }
                       if (r.manual && r.mmIdx != null) {
                         let span = 1;
-                        let bankCount = r.bankIdx != null ? 1 : 0;
-                        let sysCount = r.sysIdx != null ? 1 : 0;
-                        let firstPartIdx = null;
-                        manualGroupAll.add(i);
+                        const allSysIdxs = r.sysIdx != null ? [r.sysIdx] : [];
                         for (let k = i + 1; k < reconRows.length; k++) {
                           const nx = reconRows[k];
                           if (nx.manual && nx.mmIdx === r.mmIdx) {
-                            span++;
-                            manualGroupAll.add(k);
-                            if (firstPartIdx === null) firstPartIdx = k;
-                            else manualGroupSkip.add(k);
-                            if (nx.bankIdx != null) bankCount++;
-                            if (nx.sysIdx != null) sysCount++;
+                            span++; manualGroupSkip.add(k);
+                            if (nx.sysIdx != null) allSysIdxs.push(nx.sysIdx);
                           } else break;
                         }
                         if (span > 1) {
                           splitSpans.set(i, span);
-                          manualGroupInfo.set(i, { bankCount, sysCount });
-                          if (firstPartIdx != null) manualGroupLabel.set(firstPartIdx, { bankCount, sysCount, labelSpan: span - 1 });
+                          manualGroupInfo.set(i, { sysIdxs: allSysIdxs });
                         }
                       }
                     }
@@ -822,12 +812,10 @@ export default function DailyReconcile() {
                     const isSysSel = r.type === 'sysOnly' && selSys.has(r.sysIdx);
                     const isFirstSplit = splitSpans.has(j);
                     const isSplitPart = splitSkip.has(j);
-                    const isManualPart = manualGroupSkip.has(j) || manualGroupLabel.has(j);
-                    const inManualGroup = manualGroupAll.has(j);
-                    const bracketCls = r.manual && (isFirstSplit || isManualPart) ? (isFirstSplit ? (' dr-manual-first' + (splitSpans.get(j) === 1 ? ' dr-manual-last' : '')) : (j + 1 >= reconRows.length || !reconRows[j + 1]?.manual || reconRows[j + 1]?.mmIdx !== r.mmIdx ? ' dr-manual-last' : ' dr-manual-mid')) : '';
+                    const isManualPart = manualGroupSkip.has(j);
                     return (
                       <tr key={r.key}
-                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}${bracketCls}`}
+                        className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}`}
                         onClick={() => {
                           if (r.type === 'bankOnly') setSelBank(prev => { const next = new Set(prev); if (next.has(r.bankIdx)) next.delete(r.bankIdx); else next.add(r.bankIdx); return next; });
                           else if (r.type === 'sysOnly') setSelSys(prev => { const next = new Set(prev); if (next.has(r.sysIdx)) next.delete(r.sysIdx); else next.add(r.sysIdx); return next; });
@@ -838,19 +826,16 @@ export default function DailyReconcile() {
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
-                        {!isSplitPart && !manualGroupSkip.has(j) && (
-                          <td className="dr-center dr-eq-col"
-                            rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : (manualGroupLabel.has(j) ? manualGroupLabel.get(j).labelSpan : undefined)}
-                            style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: (isFirstSplit && !r.manual) || manualGroupLabel.has(j) ? 'middle' : undefined }}>
+                        {!isSplitPart && !isManualPart && (
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <>
+                                {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
+                                  <div key={k}>{sysEntries[si].docNo}</div>
+                                ))}
                                 {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
                                 <button className="dr-unmatch" onClick={(e) => { e.stopPropagation(); doUnmatch(r.mmIdx); }} title="Unmatch">✕</button>
                               </>
-                            ) : manualGroupLabel.has(j) ? (
-                              <div style={{ fontSize: 11, color: '#7c3aed', fontWeight: 600, textAlign: 'center' }}>
-                                {manualGroupLabel.get(j).bankCount} pymt {'>'} {manualGroupLabel.get(j).sysCount} bill{manualGroupLabel.get(j).sysCount !== 1 ? 's' : ''}
-                              </div>
                             ) : (
                               <>
                                 {sys ? sys.docNo : (r.splitDocNo || '—')}
@@ -861,10 +846,14 @@ export default function DailyReconcile() {
                             )}
                           </td>
                         )}
-                        {!isSplitPart && (
-                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit && !r.manual ? splitSpans.get(j) : undefined} style={isFirstSplit && !r.manual ? { verticalAlign: 'middle' } : undefined}>
-                            {inManualGroup && sys ? (
-                              <><div style={{ fontSize: 11, color: '#71717a', textAlign: 'right' }}>{sys.docNo}</div><div style={{ textAlign: 'right' }}>{fmtAmt(sys.amount)}</div></>
+                        {!isSplitPart && !isManualPart && (
+                          <td className="dr-amt dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={isFirstSplit ? { verticalAlign: 'middle' } : undefined}>
+                            {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
+                              <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end' }}>
+                                {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
+                                  <span key={k} style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</span>
+                                ))}
+                              </div>
                             ) : (sys ? fmtAmt(sys.amount) : '—')}
                           </td>
                         )}
@@ -1207,9 +1196,6 @@ const CSS = `
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-manual td{background:#faf5ff}
 .dr-row-split td{border-bottom:1px dashed #c4b5fd}
-.dr-manual-first td:nth-child(5){border-left:3px solid #7c3aed;border-top:3px solid #7c3aed;border-top-left-radius:6px}
-.dr-manual-mid td:nth-child(5){border-left:3px solid #7c3aed}
-.dr-manual-last td:nth-child(5){border-left:3px solid #7c3aed;border-bottom:3px solid #7c3aed;border-bottom-left-radius:6px}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
 .dr-match-btn:hover{background:#047857}
