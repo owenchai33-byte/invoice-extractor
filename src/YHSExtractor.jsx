@@ -402,6 +402,7 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
   const LS_VOLCTN = `yhs_volctn__${batchId}`;
   const LS_META   = `yhs_meta__${batchId}`;   // { otherDiscount, creditNote }
   const LS_CSUB   = `yhs_csub__${batchId}`;
+  const LS_DN     = `yhs_dn__${batchId}`;
   const isDefault = batchId === 'default';
   const loadLS = (key, legacy, fallback) => {
     try { const v = localStorage.getItem(key); if (v != null) return JSON.parse(v); } catch {}
@@ -437,6 +438,8 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
   const [creditNote, setCreditNote] = useState(() => loadLS(LS_META, null, {}).creditNote || 0);
   const [payableOverride, setPayableOverride] = useState(() => loadLS(LS_META, null, {}).payableOverride ?? null);
   const [customSubsidies, setCustomSubsidies] = useState(() => loadLS(LS_CSUB, null, []));
+  const [dnList, setDnList] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_DN)) || []; } catch { return []; } });
+  const dnTotal = dnList.reduce((s, d) => s + d.amount, 0);
   const addCustomSubsidy = () => {
     setCustomSubsidies(prev => [...prev, { id: 'cs_' + Date.now().toString(36), name: '', qty: 0, rate: 0 }]);
   };
@@ -457,15 +460,17 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
   useEffect(() => { try { localStorage.setItem(LS_VOLCTN, JSON.stringify(volCtn)); } catch {} }, [volCtn, LS_VOLCTN]);
   useEffect(() => { try { localStorage.setItem(LS_META, JSON.stringify({ otherDiscount, creditNote, payableOverride })); } catch {} }, [otherDiscount, creditNote, payableOverride, LS_META]);
   useEffect(() => { try { localStorage.setItem(LS_CSUB, JSON.stringify(customSubsidies)); } catch {} }, [customSubsidies, LS_CSUB]);
+  useEffect(() => { try { localStorage.setItem(LS_DN, JSON.stringify(dnList)); } catch {} }, [dnList, LS_DN]);
   const yhsInvRef=useRef(invoices); yhsInvRef.current=invoices;
   const yhsRatesRef=useRef(volRates); yhsRatesRef.current=volRates;
   const yhsTagRatesRef=useRef(tagRates); yhsTagRatesRef.current=tagRates;
   const yhsCtnRef=useRef(volCtn); yhsCtnRef.current=volCtn;
   const yhsMetaRef=useRef({otherDiscount,creditNote,payableOverride}); yhsMetaRef.current={otherDiscount,creditNote,payableOverride};
   const yhsCsubRef=useRef(customSubsidies); yhsCsubRef.current=customSubsidies;
+  const yhsDnRef=useRef(dnList); yhsDnRef.current=dnList;
   useEffect(()=>()=>{
-    try{ localStorage.setItem(LS_YHS,JSON.stringify(yhsInvRef.current)); localStorage.setItem(LS_RATES,JSON.stringify(yhsRatesRef.current)); localStorage.setItem(LS_TAG_RATES,JSON.stringify(yhsTagRatesRef.current)); localStorage.setItem(LS_VOLCTN,JSON.stringify(yhsCtnRef.current)); localStorage.setItem(LS_META,JSON.stringify(yhsMetaRef.current)); localStorage.setItem(LS_CSUB,JSON.stringify(yhsCsubRef.current)); }catch{}
-  },[LS_YHS,LS_RATES,LS_VOLCTN,LS_META,LS_CSUB]);
+    try{ localStorage.setItem(LS_YHS,JSON.stringify(yhsInvRef.current)); localStorage.setItem(LS_RATES,JSON.stringify(yhsRatesRef.current)); localStorage.setItem(LS_TAG_RATES,JSON.stringify(yhsTagRatesRef.current)); localStorage.setItem(LS_VOLCTN,JSON.stringify(yhsCtnRef.current)); localStorage.setItem(LS_META,JSON.stringify(yhsMetaRef.current)); localStorage.setItem(LS_CSUB,JSON.stringify(yhsCsubRef.current)); localStorage.setItem(LS_DN,JSON.stringify(yhsDnRef.current)); }catch{}
+  },[LS_YHS,LS_RATES,LS_VOLCTN,LS_META,LS_CSUB,LS_DN]);
   useEffect(() => { try { const k = localStorage.getItem(AI_CFG.storageKey); if (k) setApiKey(k); } catch {} }, []);
   useEffect(() => {
     if (uploading && invoices.length > 0 && uploadAreaRef.current) {
@@ -560,12 +565,13 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
         localStorage.setItem(`${LS_VOLCTN}_bak`, JSON.stringify(volCtn));
         localStorage.setItem(`${LS_META}_bak`, JSON.stringify({ otherDiscount, creditNote }));
         localStorage.setItem(`${LS_CSUB}_bak`, JSON.stringify(customSubsidies));
+        localStorage.setItem(`${LS_DN}_bak`, JSON.stringify(dnList));
         setUndoAvailable(true);
       } catch {}
     }
     setInvoices([]); setUploading(false); setProcessing(false); setError(null);
     setOtherDiscount(0); setCreditNote(0); setPreviewId(null); setVolAdd({}); setVolCtn({});
-    setCustomSubsidies([]);
+    setCustomSubsidies([]); setDnList([]);
     if (fileRef.current) fileRef.current.value = '';
   };
 
@@ -581,11 +587,13 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
         setCreditNote(meta.creditNote || 0);
         const csub = JSON.parse(localStorage.getItem(`${LS_CSUB}_bak`) || '[]');
         setCustomSubsidies(csub);
+        try { setDnList(JSON.parse(localStorage.getItem(`${LS_DN}_bak`)) || []); } catch { setDnList([]); }
       }
       localStorage.removeItem(`${LS_YHS}_bak`);
       localStorage.removeItem(`${LS_VOLCTN}_bak`);
       localStorage.removeItem(`${LS_META}_bak`);
       localStorage.removeItem(`${LS_CSUB}_bak`);
+      localStorage.removeItem(`${LS_DN}_bak`);
     } catch {}
     setUndoAvailable(false);
   };
@@ -769,7 +777,8 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
     });
     d.push(['', 'OTHER DISCOUNT:', '', calc.otherDiscount ? '-' : '', calc.otherDiscount || '']);
     d.push(['', 'CREDIT NOTE:', '', calc.creditNote ? '-' : '', calc.creditNote || '']);
-    d.push(['', 'TOTAL AMOUNT PAYABLE:', '', '', payableOverride != null ? payableOverride : calc.payable]);
+    dnList.forEach(dn => { if (dn.amount > 0) d.push(['', dn.num.trim() ? '+ DN ' + dn.num.trim() + ':' : '+ DEBIT NOTE:', '', '+', dn.amount]); });
+    d.push(['', 'TOTAL AMOUNT PAYABLE:', '', '', (payableOverride != null ? payableOverride : calc.payable) + dnTotal]);
     const ws = XLSX.utils.aoa_to_sheet(d);
     ws['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 16 }, { wch: 14 }, { wch: 15 }, { wch: 34 }];
     XLSX.utils.book_append_sheet(wb, ws, 'YHS');
@@ -1044,10 +1053,38 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
               <tr>
                 <td style={{ ...T.bxL, borderTop: '2px solid #000', fontSize: 16 }}>TOTAL AMOUNT PAYABLE:</td>
                 <td style={{ ...T.bxM, borderTop: '2px solid #000' }}></td>
-                <PayableCell value={payableOverride != null ? payableOverride : calc.payable} calcPayable={calc.payable} onCommit={v => setPayableOverride(v === calc.payable ? null : v)} isOverride={payableOverride != null} />
+                <PayableCell value={(payableOverride != null ? payableOverride : calc.payable) + dnTotal} calcPayable={calc.payable + dnTotal} onCommit={v => setPayableOverride((v - dnTotal) === calc.payable ? null : v - dnTotal)} isOverride={payableOverride != null} />
               </tr>
             </tbody>
           </table>
+
+          {/* DEBIT NOTES — multiple rows below table */}
+          <div className="noP" style={{ margin: '8px 0' }}>
+            {dnList.map((dn, di) => (
+              <div key={di} style={{ padding: '6px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                <span style={{ fontWeight: 700, fontSize: 16, color: '#0369a1', whiteSpace: 'nowrap' }}>DN</span>
+                <input type="text" value={dn.num} placeholder="DN no." onChange={e => { const v=[...dnList]; v[di]={...v[di],num:e.target.value}; setDnList(v); }} className="noP"
+                  id={`ydn-num-${di}`}
+                  onKeyDown={e => { if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();document.getElementById(`ydn-amt-${di}`)?.focus();} }}
+                  style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontFamily: F, color: '#0369a1' }} />
+                <input type="number" step="0.01" value={dn.amount || ''} placeholder="0.00" onChange={e => { const v=[...dnList]; v[di]={...v[di],amount:parseFloat(e.target.value)||0}; setDnList(v); }} className="noP"
+                  id={`ydn-amt-${di}`}
+                  style={{ width: 160, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontWeight: 700, fontFamily: F, textAlign: 'right', color: '#0369a1' }} />
+                <button onClick={() => setDnList(dnList.filter((_,k)=>k!==di))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Remove DN">✕</button>
+              </div>
+            ))}
+            <button onClick={() => { setDnList([...dnList,{num:'',amount:0}]); setTimeout(()=>document.getElementById(`ydn-num-${dnList.length}`)?.focus(),50); }} style={{ background: 'none', border: '1px dashed #bae6fd', borderRadius: 6, padding: '6px 14px', cursor: 'pointer', fontSize: 12, color: '#0369a1' }}>+ Add Debit Note</button>
+          </div>
+          {dnList.filter(d=>d.amount>0).length > 0 && (
+            <div style={{ textAlign: 'right', marginBottom: 4 }}>
+              {dnList.filter(d=>d.amount>0).map((dn,di) => (
+                <div key={di} className="noP" style={{ fontSize: 22, fontWeight: 700, letterSpacing: 0.5, color: '#0369a1', marginBottom: 4 }}>+ DEBIT NOTE{dn.num.trim() ? ` (${dn.num.trim()})` : ''} = {fmt(dn.amount)}</div>
+              ))}
+              <div className="printOnly">{dnList.filter(d=>d.amount>0).map((dn,di) => (
+                <div key={di} style={{ fontSize: 18, fontWeight: 700, color: '#0369a1', marginBottom: 4 }}>+ DEBIT NOTE{dn.num.trim() ? ` (${dn.num.trim()})` : ''} = {fmt(dn.amount)}</div>
+              ))}</div>
+            </div>
+          )}
 
           {/* CONDENSED INVOICE NUMBERS — copy-paste for DN */}
           {(() => {
