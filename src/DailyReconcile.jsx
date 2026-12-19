@@ -805,6 +805,11 @@ export default function DailyReconcile() {
                       }
                     }
                     let tickNum = 0;
+                    const manualGroupEnd = new Map();
+                    for (const [startIdx, info] of manualGroupInfo) {
+                      const span = splitSpans.get(startIdx) || 1;
+                      manualGroupEnd.set(startIdx + span - 1, { startIdx, ...info });
+                    }
                     return reconRows.map((r, j) => {
                     const isTicked = checked.has(r.key);
                     if (isTicked) tickNum++;
@@ -815,7 +820,8 @@ export default function DailyReconcile() {
                     const isFirstSplit = splitSpans.has(j);
                     const isSplitPart = splitSkip.has(j);
                     const isManualPart = manualGroupSkip.has(j);
-                    return (
+                    const isLastManual = manualGroupEnd.has(j);
+                    const mainRow = (
                       <tr key={r.key}
                         className={`dr-row-${r.type}${isTicked ? ' dr-checked' : ' dr-unticked'}${isBankSel ? ' dr-sel-bank' : ''}${isSysSel ? ' dr-sel-sys' : ''}${r.manual ? ' dr-row-manual' : ''}${isFirstSplit || isSplitPart || isManualPart ? ' dr-row-split' : ''}`}
                         onClick={() => {
@@ -829,11 +835,11 @@ export default function DailyReconcile() {
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && !isManualPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: isFirstSplit && r.manual && manualGroupInfo.has(j) ? undefined : 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <div key={k}>{sysEntries[si].docNo}</div>
+                                  <div key={k} style={{ marginBottom: k < manualGroupInfo.get(j).sysIdxs.length - 1 ? 6 : 0 }}>{sysEntries[si].docNo}</div>
                                 ))}
                                 {r.diff != null && Math.abs(r.diff) >= 0.005 && <div style={{ fontSize: 10, color: '#b45309' }}>Diff: {r.diff > 0 ? '+' : ''}{r.diff.toFixed(2)}</div>}
                               </>
@@ -851,15 +857,19 @@ export default function DailyReconcile() {
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <div>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <div key={k} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtAmt(sysEntries[si].amount)}</div>
+                                  <div key={k} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', marginBottom: k < manualGroupInfo.get(j).sysIdxs.length - 1 ? 6 : 0 }}>{fmtAmt(sysEntries[si].amount)}</div>
                                 ))}
-                                <div style={{ fontSize: 10, color: '#71717a', textAlign: 'right', marginTop: 2 }}>{manualGroupInfo.get(j).bankCount} pymt × {manualGroupInfo.get(j).sysIdxs.length} bills</div>
                               </div>
                             ) : (sys ? fmtAmt(sys.amount) : '—')}
                           </td>
                         )}
                       </tr>
                     );
+                    if (isLastManual) {
+                      const mg = manualGroupEnd.get(j);
+                      return <Fragment key={r.key}>{mainRow}<tr key={r.key + '_ind'}><td colSpan={6} style={{ padding: '2px 0', textAlign: 'center', fontSize: 10, color: '#7c3aed', fontWeight: 600, borderTop: 'none' }}>{mg.bankCount} pymt × {mg.sysIdxs.length} bills</td></tr></Fragment>;
+                    }
+                    return mainRow;
                   }); })()}
                   {reconRows.length === 0 && (
                     <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No entries in this category</td></tr>
