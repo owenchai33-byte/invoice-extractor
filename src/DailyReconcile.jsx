@@ -835,7 +835,7 @@ export default function DailyReconcile() {
                         <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && !isManualPart && (
-                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: isFirstSplit && r.manual && manualGroupInfo.has(j) ? undefined : 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
+                          <td className="dr-center dr-eq-col" rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
