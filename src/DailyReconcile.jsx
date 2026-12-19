@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
@@ -355,6 +355,7 @@ export default function DailyReconcile() {
   const [draggingBank, setDraggingBank] = useState(false);
   const [draggingSys, setDraggingSys] = useState(false);
   const [debtorChecked, setDebtorChecked] = useState(() => new Set());
+  const [debtorSplits, setDebtorSplits] = useState(() => { try { return JSON.parse(localStorage.getItem('dr_debtor_splits_v1')) || {}; } catch { return {}; } });
   const [debtorPrintMode, setDebtorPrintMode] = useState(false);
   const [voucherStartPos, setVoucherStartPos] = useState(1);
   const [monthlyData, setMonthlyData] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_MONTHLY)) || {}; } catch { return {}; } });
@@ -390,6 +391,10 @@ export default function DailyReconcile() {
   useEffect(() => {
     try { localStorage.setItem(LS_MANUAL, JSON.stringify(manualMatches)); } catch {}
   }, [manualMatches]);
+
+  useEffect(() => {
+    try { localStorage.setItem('dr_debtor_splits_v1', JSON.stringify(debtorSplits)); } catch {}
+  }, [debtorSplits]);
 
   useEffect(() => {
     try { localStorage.setItem('dr_auto_match', String(autoMatchOn)); } catch {}
@@ -1013,15 +1018,79 @@ export default function DailyReconcile() {
                       <tbody>
                         {debtorRows.map((d, j) => {
                           const isTicked = debtorChecked.has(d.key);
+                          const splits = debtorSplits[d.key];
+                          const hasSplit = splits && splits.length > 0;
+                          const toggleSplit = () => {
+                            setDebtorSplits(prev => {
+                              const next = { ...prev };
+                              if (next[d.key]) { delete next[d.key]; } else { next[d.key] = [{ invoiceNo: '', amount: '' }, { invoiceNo: '', amount: '' }]; }
+                              return next;
+                            });
+                          };
+                          const updateSplit = (si, field, val) => {
+                            setDebtorSplits(prev => {
+                              const next = { ...prev };
+                              const arr = [...(next[d.key] || [])];
+                              arr[si] = { ...arr[si], [field]: val };
+                              next[d.key] = arr;
+                              return next;
+                            });
+                          };
+                          const addSplitRow = () => {
+                            setDebtorSplits(prev => {
+                              const next = { ...prev };
+                              next[d.key] = [...(next[d.key] || []), { invoiceNo: '', amount: '' }];
+                              return next;
+                            });
+                          };
+                          const removeSplitRow = (si) => {
+                            setDebtorSplits(prev => {
+                              const next = { ...prev };
+                              const arr = (next[d.key] || []).filter((_, k) => k !== si);
+                              if (arr.length === 0) delete next[d.key]; else next[d.key] = arr;
+                              return next;
+                            });
+                          };
                           return (
-                            <tr key={d.key} className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
+                            <React.Fragment key={d.key}>
+                            <tr className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
                               <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleDebtor(d.key)} /></td>
                               <td className="dr-count-col">{j + 1}</td>
                               <td className="dr-name" title={d.bank.description}>{cleanDebtorName(d.bank.description)}<div className="dr-tip">{d.bank.description}</div></td>
                               <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.bank.date}</td>
                               <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{extractRef(d.bank.description)}</td>
-                              <td className="dr-amt">{fmtAmt(d.bank.credit)}</td>
+                              <td className="dr-amt">
+                                {fmtAmt(d.bank.credit)}
+                                <button className="noP" onClick={toggleSplit} style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #7c3aed', background: hasSplit ? '#7c3aed' : '#fff', color: hasSplit ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 600 }}>{hasSplit ? 'Unsplit' : 'Split'}</button>
+                              </td>
                             </tr>
+                            {hasSplit && splits.map((sp, si) => (
+                              <tr key={d.key + '_s' + si} className="noP" style={{ background: '#faf5ff' }}>
+                                <td colSpan={3}></td>
+                                <td colSpan={2} style={{ fontSize: 12 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    <span style={{ color: '#7c3aed', fontWeight: 600, fontSize: 11 }}>Invoice {si + 1}:</span>
+                                    <input type="text" value={sp.invoiceNo} placeholder="Invoice No." onChange={e => updateSplit(si, 'invoiceNo', e.target.value)}
+                                      style={{ width: 140, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit' }} />
+                                  </div>
+                                </td>
+                                <td className="dr-amt" style={{ fontSize: 12 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
+                                    <input type="number" step="0.01" value={sp.amount} placeholder="0.00" onChange={e => updateSplit(si, 'amount', e.target.value)}
+                                      style={{ width: 100, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit', textAlign: 'right' }} />
+                                    <button onClick={() => removeSplitRow(si)} style={{ border: 'none', background: 'none', color: '#dc2626', cursor: 'pointer', fontSize: 12, padding: 0 }}>✕</button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                            {hasSplit && (
+                              <tr className="noP" style={{ background: '#faf5ff' }}>
+                                <td colSpan={6} style={{ padding: '2px 10px', borderBottom: '1px solid #c4b5fd' }}>
+                                  <button onClick={addSplitRow} style={{ fontSize: 11, color: '#7c3aed', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: 0 }}>+ Add Invoice Row</button>
+                                </td>
+                              </tr>
+                            )}
+                            </React.Fragment>
                           );
                         })}
                         {debtorRows.length === 0 && (
@@ -1058,7 +1127,10 @@ export default function DailyReconcile() {
                               </div>
                             </td></tr>
                           ))}
-                          {[...grouped.entries()].map(([name, entries], vi) => (
+                          {[...grouped.entries()].map(([name, entries], vi) => {
+                            const entrySplits = entries.flatMap(d => (debtorSplits[d.key] || []).filter(s => s.invoiceNo || s.amount));
+                            const hasSplits = entrySplits.length > 0;
+                            return (
                             <tr key={vi}><td>
                               <div className="dr-voucher">
                                 <div className="dr-v-box">
@@ -1068,7 +1140,14 @@ export default function DailyReconcile() {
                                     <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                     <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                                   </div>
-                                  {entries.map((d, ei) => (
+                                  {hasSplits ? entrySplits.map((sp, si) => (
+                                    <div key={'sp' + si} className="dr-v-row">
+                                      <span className="dr-v-lbl">INVOICE NO.:</span>
+                                      <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
+                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                      <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
+                                    </div>
+                                  )) : entries.map((d, ei) => (
                                     <div key={ei} className="dr-v-row">
                                       <span className="dr-v-lbl">REF NO.:</span>
                                       <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
@@ -1080,14 +1159,17 @@ export default function DailyReconcile() {
                                     <span className="dr-v-lbl">RECEIVED FROM:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                                   </div>
+                                  {!hasSplits && (
                                   <div className="dr-v-row">
                                     <span className="dr-v-lbl">INVOICE NO.:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
                                   </div>
+                                  )}
                                 </div>
                               </div>
                             </td></tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     ) : (
@@ -1097,7 +1179,10 @@ export default function DailyReconcile() {
                         <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                       </td></tr></thead>
                       <tbody>
-                        {[...grouped.entries()].map(([name, entries], vi) => (
+                        {[...grouped.entries()].map(([name, entries], vi) => {
+                            const entrySplits = entries.flatMap(d => (debtorSplits[d.key] || []).filter(s => s.invoiceNo || s.amount));
+                            const hasSplits = entrySplits.length > 0;
+                            return (
                           <tr key={vi}><td>
                             <div className="dr-voucher">
                               <div className="dr-v-box">
@@ -1107,7 +1192,14 @@ export default function DailyReconcile() {
                                   <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                   <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                                 </div>
-                                {entries.map((d, ei) => (
+                                {hasSplits ? entrySplits.map((sp, si) => (
+                                  <div key={'sp' + si} className="dr-v-row">
+                                    <span className="dr-v-lbl">INVOICE NO.:</span>
+                                    <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
+                                  </div>
+                                )) : entries.map((d, ei) => (
                                   <div key={ei} className="dr-v-row">
                                     <span className="dr-v-lbl">REF NO.:</span>
                                     <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
@@ -1119,14 +1211,17 @@ export default function DailyReconcile() {
                                   <span className="dr-v-lbl">RECEIVED FROM:</span>
                                   <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                                 </div>
+                                {!hasSplits && (
                                 <div className="dr-v-row">
                                   <span className="dr-v-lbl">INVOICE NO.:</span>
                                   <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
                                 </div>
+                                )}
                               </div>
                             </div>
                           </td></tr>
-                        ))}
+                            );
+                        })}
                       </tbody>
                     </table>
                     )}
