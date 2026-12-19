@@ -857,7 +857,7 @@ export default function DailyReconcile() {
                             {isFirstSplit && r.manual && manualGroupInfo.has(j) ? (
                               <div>
                                 {manualGroupInfo.get(j).sysIdxs.map((si, k) => (
-                                  <div key={k} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', marginBottom: k < manualGroupInfo.get(j).sysIdxs.length - 1 ? 6 : 0 }}>{fmtAmt(sysEntries[si].amount)}</div>
+                                  <div key={k} style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums', marginBottom: k < manualGroupInfo.get(j).sysIdxs.length - 1 ? 6 : 0 }}>{fmtAmt(sysEntries[si].amount)}</div>
                                 ))}
                               </div>
                             ) : (sys ? fmtAmt(sys.amount) : '—')}
@@ -1206,11 +1206,12 @@ const CSS = `
 .dr-sel-bank td{background:#dbeafe!important;border-left:3px solid #2563eb}
 .dr-sel-sys td{background:#ede9fe!important;border-left:3px solid #7c3aed}
 .dr-row-manual td{background:#faf5ff}
-.dr-manual-first td:first-child{border-left:3px solid #7c3aed;border-top:1px solid #c4b5fd}
+.dr-manual-first td{border-top:2px solid #7c3aed}
+.dr-manual-first td:first-child{border-left:3px solid #7c3aed}
 .dr-manual-mid td:first-child{border-left:3px solid #7c3aed}
-.dr-manual-last td:first-child{border-left:3px solid #7c3aed;border-bottom:1px solid #c4b5fd}
-.dr-manual-first td{border-top:1px solid #c4b5fd}
-.dr-manual-last td{border-bottom:1px solid #c4b5fd}
+.dr-manual-last td:first-child{border-left:3px solid #7c3aed}
+.dr-manual-last td{border-bottom:2px solid #7c3aed}
+.dr-manual-first td:last-child,.dr-manual-mid td:last-child,.dr-manual-last td:last-child{border-right:2px solid #7c3aed}
 .dr-row-split td{border-bottom:1px dashed #c4b5fd}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .dr-match-btn{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #059669;background:#059669;color:#fff}
@@ -1242,7 +1243,12 @@ const CSS = `
 .dr-body{padding:0!important;overflow:visible!important}
 .dr-summary,.dr-recon-summary{display:none!important}
 .dr-summary button,.dr-recon-summary button,.dr-sys-btn,.dr-upload-new,.dr-clear,.dr-print,.dr-tabs,.dr-sub-tabs,.dr-dual-upload,.dr-privacy,.dr-check,.dr-match-bar,.dr-unmatch{display:none!important}
-.dr-sel-bank td,.dr-sel-sys td,.dr-row-manual td{background:none!important;border-left:none!important}
+.dr-sel-bank td,.dr-sel-sys td{background:none!important;border-left:none!important}
+.dr-row-manual td{background:none!important}
+.dr-manual-first td{border-top:2px solid #7c3aed!important}
+.dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child{border-left:3px solid #7c3aed!important}
+.dr-manual-last td{border-bottom:2px solid #7c3aed!important}
+.dr-manual-first td:last-child,.dr-manual-mid td:last-child,.dr-manual-last td:last-child{border-right:2px solid #7c3aed!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
 .dr-unticked{display:none!important}
 .dr-ticked-total{display:none!important}
