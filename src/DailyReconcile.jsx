@@ -1210,7 +1210,7 @@ const CSS = `
 .dr-manual-first td,.dr-manual-mid td,.dr-manual-last td{border-bottom:none}
 .dr-manual-first td{border-top:3px solid #7c3aed}
 .dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child,.dr-manual-ind td:first-child{border-left:3px solid #7c3aed}
-.dr-manual-first td:last-child,.dr-manual-mid td:last-child,.dr-manual-last td:last-child,.dr-manual-ind td:last-child{border-right:3px solid #7c3aed}
+.dr-manual-first td:last-child,.dr-manual-ind td:last-child{border-right:3px solid #7c3aed}
 .dr-manual-ind td{border-bottom:3px solid #7c3aed;border-top:none}
 .dr-manual-sysamt{text-align:right}
 .dr-match-bar{background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:10px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -1247,7 +1247,7 @@ const CSS = `
 .dr-row-manual td,.dr-manual-ind td{background:none!important;border:none!important}
 .dr-manual-first td{border-top:3px solid #7c3aed!important}
 .dr-manual-first td:first-child,.dr-manual-mid td:first-child,.dr-manual-last td:first-child,.dr-manual-ind td:first-child{border-left:3px solid #7c3aed!important}
-.dr-manual-first td:last-child,.dr-manual-mid td:last-child,.dr-manual-last td:last-child,.dr-manual-ind td:last-child{border-right:3px solid #7c3aed!important}
+.dr-manual-first td:last-child,.dr-manual-ind td:last-child{border-right:3px solid #7c3aed!important}
 .dr-manual-ind td{border-bottom:3px solid #7c3aed!important}
 .dr-manual-sysamt{text-align:center!important}
 .dr-tick{display:inline!important;font-weight:900;color:#166534;font-size:14px;line-height:1}
