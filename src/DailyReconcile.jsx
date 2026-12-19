@@ -1140,19 +1140,20 @@ export default function DailyReconcile() {
                                     <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                     <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                                   </div>
-                                  {hasSplits ? entrySplits.map((sp, si) => (
-                                    <div key={'sp' + si} className="dr-v-row">
-                                      <span className="dr-v-lbl">INVOICE NO.:</span>
-                                      <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
-                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
-                                      <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
-                                    </div>
-                                  )) : entries.map((d, ei) => (
+                                  {entries.map((d, ei) => (
                                     <div key={ei} className="dr-v-row">
                                       <span className="dr-v-lbl">REF NO.:</span>
                                       <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
                                       <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
                                       <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                                    </div>
+                                  ))}
+                                  {hasSplits && entrySplits.map((sp, si) => (
+                                    <div key={'sp' + si} className="dr-v-row" style={{ fontSize: '0.9em' }}>
+                                      <span className="dr-v-lbl">INVOICE NO.:</span>
+                                      <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
+                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
+                                      <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
                                     </div>
                                   ))}
                                   <div className="dr-v-row">
@@ -1192,19 +1193,20 @@ export default function DailyReconcile() {
                                   <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
                                   <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
                                 </div>
-                                {hasSplits ? entrySplits.map((sp, si) => (
-                                  <div key={'sp' + si} className="dr-v-row">
-                                    <span className="dr-v-lbl">INVOICE NO.:</span>
-                                    <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
-                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
-                                    <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
-                                  </div>
-                                )) : entries.map((d, ei) => (
+                                {entries.map((d, ei) => (
                                   <div key={ei} className="dr-v-row">
                                     <span className="dr-v-lbl">REF NO.:</span>
                                     <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
                                     <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
                                     <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                                  </div>
+                                ))}
+                                {hasSplits && entrySplits.map((sp, si) => (
+                                  <div key={'sp' + si} className="dr-v-row" style={{ fontSize: '0.9em' }}>
+                                    <span className="dr-v-lbl">INVOICE NO.:</span>
+                                    <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
                                   </div>
                                 ))}
                                 <div className="dr-v-row">
