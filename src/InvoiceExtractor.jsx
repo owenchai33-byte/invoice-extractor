@@ -1957,8 +1957,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
             <div className="noP" style={{ margin: '8px 0', padding: '8px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ fontWeight: 700, fontSize: 13, color: '#0369a1', whiteSpace: 'nowrap' }}>DEBIT NOTE</span>
               <input type="number" step="0.01" value={dnValue || ''} placeholder="0.00" onChange={e => setDnValue(parseFloat(e.target.value) || 0)} className="noP"
-                style={{ width: 120, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 13, fontFamily: 'inherit', textAlign: 'right', color: '#0369a1' }} />
-              <span style={{ fontWeight: 700, fontSize: 15, color: '#0369a1' }}>{fmt(dnValue)}</span>
+                style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', textAlign: 'right', color: '#0369a1' }} />
               <button onClick={() => setDnValue(0)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Clear DN">✕</button>
             </div>
           ) : (
