@@ -1128,8 +1128,8 @@ export default function DailyReconcile() {
                             </td></tr>
                           ))}
                           {[...grouped.entries()].map(([name, entries], vi) => {
-                            const entrySplits = entries.flatMap(d => (debtorSplits[d.key] || []).filter(s => s.invoiceNo || s.amount));
-                            const hasSplits = entrySplits.length > 0;
+                            const hasSplits = entries.some(d => debtorSplits[d.key]);
+                            const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
                             return (
                             <tr key={vi}><td>
                               <div className="dr-voucher">
@@ -1148,19 +1148,18 @@ export default function DailyReconcile() {
                                       <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
                                     </div>
                                   ))}
-                                  {hasSplits && entrySplits.map((sp, si) => (
-                                    <div key={'sp' + si} className="dr-v-row" style={{ fontSize: '0.9em' }}>
-                                      <span className="dr-v-lbl">INVOICE NO.:</span>
-                                      <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
-                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
-                                      <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
-                                    </div>
-                                  ))}
                                   <div className="dr-v-row">
                                     <span className="dr-v-lbl">RECEIVED FROM:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                                   </div>
-                                  {!hasSplits && (
+                                  {hasSplits ? splitRows.map((sp, si) => (
+                                    <div key={'sp' + si} className="dr-v-row">
+                                      <span className="dr-v-lbl">INVOICE NO.:</span>
+                                      <span className="dr-v-fill" style={{ borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
+                                      <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
+                                      <span className="dr-v-fill dr-v-amt-val" style={{ borderBottom: '1px solid #000' }}>{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
+                                    </div>
+                                  )) : (
                                   <div className="dr-v-row">
                                     <span className="dr-v-lbl">INVOICE NO.:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
@@ -1181,8 +1180,8 @@ export default function DailyReconcile() {
                       </td></tr></thead>
                       <tbody>
                         {[...grouped.entries()].map(([name, entries], vi) => {
-                            const entrySplits = entries.flatMap(d => (debtorSplits[d.key] || []).filter(s => s.invoiceNo || s.amount));
-                            const hasSplits = entrySplits.length > 0;
+                            const hasSplits = entries.some(d => debtorSplits[d.key]);
+                            const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
                             return (
                           <tr key={vi}><td>
                             <div className="dr-voucher">
@@ -1201,19 +1200,18 @@ export default function DailyReconcile() {
                                     <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
                                   </div>
                                 ))}
-                                {hasSplits && entrySplits.map((sp, si) => (
-                                  <div key={'sp' + si} className="dr-v-row" style={{ fontSize: '0.9em' }}>
-                                    <span className="dr-v-lbl">INVOICE NO.:</span>
-                                    <span className="dr-v-fill">{sp.invoiceNo || ''}</span>
-                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
-                                    <span className="dr-v-fill dr-v-amt-val">{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
-                                  </div>
-                                ))}
                                 <div className="dr-v-row">
                                   <span className="dr-v-lbl">RECEIVED FROM:</span>
                                   <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
                                 </div>
-                                {!hasSplits && (
+                                {hasSplits ? splitRows.map((sp, si) => (
+                                  <div key={'sp' + si} className="dr-v-row">
+                                    <span className="dr-v-lbl">INVOICE NO.:</span>
+                                    <span className="dr-v-fill" style={{ borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val" style={{ borderBottom: '1px solid #000' }}>{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
+                                  </div>
+                                )) : (
                                 <div className="dr-v-row">
                                   <span className="dr-v-lbl">INVOICE NO.:</span>
                                   <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
