@@ -1012,6 +1012,24 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
             </div>
           )}
 
+          {/* DEBIT NOTES — blue input boxes */}
+          <div className="noP" style={{ margin: '8px 0' }}>
+            {dnList.map((dn, di) => (
+              <div key={di} style={{ padding: '6px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                <span style={{ fontWeight: 700, fontSize: 16, color: '#0369a1', whiteSpace: 'nowrap' }}>DN</span>
+                <input type="text" value={dn.num} placeholder="DN no." onChange={e => { const v=[...dnList]; v[di]={...v[di],num:e.target.value}; setDnList(v); }} className="noP"
+                  id={`ydn-num-${di}`}
+                  onKeyDown={e => { if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();document.getElementById(`ydn-amt-${di}`)?.focus();} }}
+                  style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontFamily: F, color: '#0369a1' }} />
+                <input type="number" step="0.01" value={dn.amount || ''} placeholder="0.00" onChange={e => { const v=[...dnList]; v[di]={...v[di],amount:parseFloat(e.target.value)||0}; setDnList(v); }} className="noP"
+                  id={`ydn-amt-${di}`}
+                  style={{ width: 160, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontWeight: 700, fontFamily: F, textAlign: 'right', color: '#0369a1' }} />
+                <button onClick={() => setDnList(dnList.filter((_,k)=>k!==di))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Remove DN">✕</button>
+              </div>
+            ))}
+            <button onClick={() => { setDnList([...dnList,{num:'',amount:0}]); setTimeout(()=>document.getElementById(`ydn-num-${dnList.length}`)?.focus(),50); }} style={{ background: 'none', border: '1px dashed #bae6fd', borderRadius: 6, padding: '6px 14px', cursor: 'pointer', fontSize: 12, color: '#0369a1' }}>+ Add Debit Note</button>
+          </div>
+
           {/* SUMMARY DEDUCTIONS — compact right-aligned block under the invoice table */}
           <table style={{ borderCollapse: 'collapse', marginTop: 24, marginLeft: 'auto', marginRight: 'auto' }}>
             <tbody>
@@ -1050,6 +1068,13 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
                   <span className="printOnly">{creditNote ? fmt(creditNote) : ''}</span>
                 </td>
               </tr>
+              {dnList.filter(d=>d.amount>0).map((dn,di) => (
+                <tr key={'dn'+di}>
+                  <td style={T.bxL}>{dn.num.trim() ? `DEBIT NOTE (${dn.num.trim()}):` : 'DEBIT NOTE:'}</td>
+                  <td style={T.bxM}>+</td>
+                  <td style={T.bxR}>{fmt(dn.amount)}</td>
+                </tr>
+              ))}
               <tr>
                 <td style={{ ...T.bxL, borderTop: '2px solid #000', fontSize: 16 }}>TOTAL AMOUNT PAYABLE:</td>
                 <td style={{ ...T.bxM, borderTop: '2px solid #000' }}></td>
@@ -1057,34 +1082,6 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
               </tr>
             </tbody>
           </table>
-
-          {/* DEBIT NOTES — multiple rows below table */}
-          <div className="noP" style={{ margin: '8px 0' }}>
-            {dnList.map((dn, di) => (
-              <div key={di} style={{ padding: '6px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-                <span style={{ fontWeight: 700, fontSize: 16, color: '#0369a1', whiteSpace: 'nowrap' }}>DN</span>
-                <input type="text" value={dn.num} placeholder="DN no." onChange={e => { const v=[...dnList]; v[di]={...v[di],num:e.target.value}; setDnList(v); }} className="noP"
-                  id={`ydn-num-${di}`}
-                  onKeyDown={e => { if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();document.getElementById(`ydn-amt-${di}`)?.focus();} }}
-                  style={{ width: 140, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontFamily: F, color: '#0369a1' }} />
-                <input type="number" step="0.01" value={dn.amount || ''} placeholder="0.00" onChange={e => { const v=[...dnList]; v[di]={...v[di],amount:parseFloat(e.target.value)||0}; setDnList(v); }} className="noP"
-                  id={`ydn-amt-${di}`}
-                  style={{ width: 160, border: '1px solid #bae6fd', borderRadius: 3, padding: '3px 6px', fontSize: 16, fontWeight: 700, fontFamily: F, textAlign: 'right', color: '#0369a1' }} />
-                <button onClick={() => setDnList(dnList.filter((_,k)=>k!==di))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: '#94a3b8', padding: '0 4px' }} title="Remove DN">✕</button>
-              </div>
-            ))}
-            <button onClick={() => { setDnList([...dnList,{num:'',amount:0}]); setTimeout(()=>document.getElementById(`ydn-num-${dnList.length}`)?.focus(),50); }} style={{ background: 'none', border: '1px dashed #bae6fd', borderRadius: 6, padding: '6px 14px', cursor: 'pointer', fontSize: 12, color: '#0369a1' }}>+ Add Debit Note</button>
-          </div>
-          {dnList.filter(d=>d.amount>0).length > 0 && (
-            <div style={{ textAlign: 'right', marginBottom: 4 }}>
-              {dnList.filter(d=>d.amount>0).map((dn,di) => (
-                <div key={di} className="noP" style={{ fontSize: 22, fontWeight: 700, letterSpacing: 0.5, color: '#0369a1', marginBottom: 4 }}>+ DEBIT NOTE{dn.num.trim() ? ` (${dn.num.trim()})` : ''} = {fmt(dn.amount)}</div>
-              ))}
-              <div className="printOnly">{dnList.filter(d=>d.amount>0).map((dn,di) => (
-                <div key={di} style={{ fontSize: 18, fontWeight: 700, color: '#0369a1', marginBottom: 4 }}>+ DEBIT NOTE{dn.num.trim() ? ` (${dn.num.trim()})` : ''} = {fmt(dn.amount)}</div>
-              ))}</div>
-            </div>
-          )}
 
           {/* CONDENSED INVOICE NUMBERS — copy-paste for DN */}
           {(() => {
