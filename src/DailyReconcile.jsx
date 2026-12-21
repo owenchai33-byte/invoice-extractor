@@ -609,6 +609,7 @@ export default function DailyReconcile() {
         </span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <button onClick={() => setFilter(f => f === 'monthly' ? (debtorOnly ? 'debtor' : 'all') : 'monthly')} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #d97706', background: filter === 'monthly' ? '#d97706' : '#fff', color: filter === 'monthly' ? '#fff' : '#d97706', cursor: 'pointer', fontWeight: 700 }}>{filter === 'monthly' ? '← Back' : 'POS Monthly Summary'}</button>
+          {credits && <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } else { setFilter('all'); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>}
           {credits && filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
           {credits && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : 'Print Report'}</button>}
           {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
@@ -657,7 +658,6 @@ export default function DailyReconcile() {
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {!debtorOnly && <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>}
               <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
-              <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
             </div>
           </div>
         )}
@@ -970,13 +970,11 @@ export default function DailyReconcile() {
               })()}
               <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>New Bank</button>
               <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>New System</button>
-              <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
             </div>
 
             <div className="dr-tabs">
               {!debtorOnly && <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>}
               <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>{debtorOnly ? 'Debtor Payment' : 'Debtor Payment'} {debtorOnly ? credits.filter(t => t.date === (dates[0] || '')).length : recon.bankOnly.length}</button>
-              {!debtorOnly && <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>POS Monthly Summary</button>}
               {(() => {
                 const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
                 return savedDates.length > 0 ? <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 8, alignSelf: 'center' }}>✓ Saved {savedDates.join(', ')}</span> : null;
