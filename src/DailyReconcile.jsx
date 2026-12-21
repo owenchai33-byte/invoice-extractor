@@ -679,8 +679,6 @@ export default function DailyReconcile() {
               </span>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {!debtorOnly && <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>}
-              <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
             </div>
           </div>
         )}
