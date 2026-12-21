@@ -634,7 +634,7 @@ export default function DailyReconcile() {
           }}>Save to Monthly</button>}
           {credits && <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); const bankDates = [...new Set(credits.map(t => t.date))]; const updated = { ...monthlyData }; let changed = false; bankDates.forEach(dateStr => { const [dd, mm, yyyy] = dateStr.split('/'); if (dd && mm && yyyy) { const isoDate = `${yyyy}-${mm}-${dd}`; if (updated[isoDate]) { delete updated[isoDate]; changed = true; } } }); if (changed) { setMonthlyData(updated); try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {} } } else { setFilter('all'); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>}
           {credits && filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
-          {(credits || filter === 'monthly') && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : filter === 'monthly' ? 'Print Monthly' : 'Print Report'}</button>}
+          {(credits || filter === 'monthly') && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : filter === 'monthly' ? 'Print Summary' : 'Print Report'}</button>}
           {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
         </div>
       </div>
@@ -979,7 +979,7 @@ export default function DailyReconcile() {
         {/* Both uploaded: reconciliation view */}
         {hasRecon && (
           <>
-            <div className="dr-recon-summary">
+            <div className="dr-recon-summary" style={filter === 'monthly' ? { display: 'none' } : undefined}>
               <div className="dr-recon-stat matched">✅ {recon.matched.length} matched</div>
               <div className="dr-recon-stat bank-only">🏦 {recon.bankOnly.length} bank only</div>
               <div className={`dr-recon-stat sys-only${recon.sysOnly.length > 0 ? ' alert' : ''}`}>📊 {recon.sysOnly.length} system only</div>
@@ -1000,14 +1000,14 @@ export default function DailyReconcile() {
               <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>New System</button>
             </div>
 
-            <div className="dr-tabs">
+            {filter !== 'monthly' && <div className="dr-tabs">
               {!debtorOnly && <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>}
               <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>{debtorOnly ? 'Debtor Payment' : 'Debtor Payment'} {debtorOnly ? credits.filter(t => t.date === (dates[0] || '')).length : recon.bankOnly.length}</button>
               {(() => {
                 const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
                 return savedDates.length > 0 ? <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 8, alignSelf: 'center' }}>✓ Saved {savedDates.join(', ')}</span> : null;
               })()}
-            </div>
+            </div>}
             {filter !== 'debtor' && filter !== 'monthly' && (
               <div className="dr-sub-tabs">
                 <button className={`dr-sub-tab${filter === 'matched' ? ' active' : ''}`} onClick={() => setFilter('matched')}>Matched {recon.matched.length}</button>
