@@ -855,17 +855,9 @@ export default function DailyReconcile() {
                           <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                           <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                         </td></tr>
-                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
-                          <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
-                            <div className="dr-voucher">
-                              <div className="dr-v-box">
-                                {Array.from({ length: 4 + (i === 0 ? voucherExtraRows : 0) }, (_, r) => (
-                                  <div key={r} className="dr-v-row">&nbsp;</div>
-                                ))}
-                              </div>
-                            </div>
-                          </td></tr>
-                        ))}
+                        <tr style={{ visibility: 'hidden' }}><td>
+                          <div style={{ height: (voucherStartPos - 1) * 190 + voucherExtraRows * 34 }}></div>
+                        </td></tr>
                         {[...grouped.entries()].map(([name, entries], vi) => {
                           const hasSplits = entries.some(d => debtorSplits[d.key]);
                           const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
