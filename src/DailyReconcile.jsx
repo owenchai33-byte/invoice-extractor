@@ -775,6 +775,9 @@ export default function DailyReconcile() {
                               <td colSpan={2} style={{ fontSize: 12 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                   <span style={{ color: '#7c3aed', fontWeight: 600, fontSize: 11 }}>Invoice {si + 1}:</span>
+                                  <span style={{ color: '#7c3aed', fontWeight: 600, fontSize: 11 }}>A/C:</span>
+                                  <input type="text" value={sp.account || ''} placeholder="Account" onChange={e => updateSplit(si, 'account', e.target.value)}
+                                    style={{ width: 70, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit' }} />
                                   <input type="text" value={sp.invoiceNo} placeholder="Invoice No." onChange={e => updateSplit(si, 'invoiceNo', e.target.value)}
                                     style={{ width: 140, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit' }} />
                                 </div>
@@ -853,7 +856,7 @@ export default function DailyReconcile() {
                                 </div>
                                 {hasSplits ? splitRows.map((sp, si) => (
                                   <div key={'sp' + si} className="dr-v-row">
-                                    <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}></span>
+                                    <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}>{sp.account || ''}</span>
                                     <span className="dr-v-lbl">INVOICE NO.:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                     <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
@@ -910,7 +913,7 @@ export default function DailyReconcile() {
                               </div>
                               {hasSplits ? splitRows.map((sp, si) => (
                                 <div key={'or' + si} className="dr-v-row">
-                                  <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}></span>
+                                  <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}>{sp.account || ''}</span>
                                   <span className="dr-v-lbl">INVOICE NO.:</span>
                                   <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                   <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
@@ -1311,6 +1314,9 @@ export default function DailyReconcile() {
                                 <td colSpan={2} style={{ fontSize: 12 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                     <span style={{ color: '#7c3aed', fontWeight: 600, fontSize: 11 }}>Invoice {si + 1}:</span>
+                                    <span style={{ color: '#7c3aed', fontWeight: 600, fontSize: 11 }}>A/C:</span>
+                                    <input type="text" value={sp.account || ''} placeholder="Account" onChange={e => updateSplit(si, 'account', e.target.value)}
+                                      style={{ width: 70, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit' }} />
                                     <input type="text" value={sp.invoiceNo} placeholder="Invoice No." onChange={e => updateSplit(si, 'invoiceNo', e.target.value)}
                                       style={{ width: 140, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit' }} />
                                   </div>
@@ -1399,7 +1405,7 @@ export default function DailyReconcile() {
                                   </div>
                                   {hasSplits ? splitRows.map((sp, si) => (
                                     <div key={'sp' + si} className="dr-v-row">
-                                      <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}></span>
+                                      <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}>{sp.account || ''}</span>
                                       <span className="dr-v-lbl">INVOICE NO.:</span>
                                       <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                       <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
@@ -1456,7 +1462,7 @@ export default function DailyReconcile() {
                                 </div>
                                 {hasSplits ? splitRows.map((sp, si) => (
                                   <div key={'or' + si} className="dr-v-row">
-                                    <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}></span>
+                                    <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}>{sp.account || ''}</span>
                                     <span className="dr-v-lbl">INVOICE NO.:</span>
                                     <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
                                     <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
