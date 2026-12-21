@@ -363,6 +363,7 @@ export default function DailyReconcile() {
   const [debtorOnly, setDebtorOnly] = useState(false);
   const [debtorPrintMode, setDebtorPrintMode] = useState(false);
   const [voucherStartPos, setVoucherStartPos] = useState(1);
+  const [voucherExtraRows, setVoucherExtraRows] = useState(0);
   const [monthlyData, setMonthlyData] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_MONTHLY)) || {}; } catch { return {}; } });
   const [monthlyMonth, setMonthlyMonth] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   const [manualMatches, setManualMatches] = useState(() => safeGet(LS_MANUAL) || []);
@@ -633,7 +634,8 @@ export default function DailyReconcile() {
             alert('Saved to Monthly ✓');
           }}>Save to Monthly</button>}
           {credits && <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); const bankDates = [...new Set(credits.map(t => t.date))]; const updated = { ...monthlyData }; let changed = false; bankDates.forEach(dateStr => { const [dd, mm, yyyy] = dateStr.split('/'); if (dd && mm && yyyy) { const isoDate = `${yyyy}-${mm}-${dd}`; if (updated[isoDate]) { delete updated[isoDate]; changed = true; } } }); if (changed) { setMonthlyData(updated); try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {} } } else { setFilter('all'); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>}
-          {credits && filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
+          {credits && filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => { setVoucherStartPos(Number(e.target.value)); setVoucherExtraRows(0); }} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
+          {credits && filter === 'debtor' && voucherStartPos > 1 && <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 11, color: '#71717a' }}><button onClick={() => setVoucherExtraRows(v => Math.max(v - 1, -8))} style={{ fontSize: 13, width: 20, height: 20, border: '1px solid #d4d4d8', borderRadius: 4, background: '#fff', cursor: 'pointer', padding: 0, lineHeight: '18px' }}>−</button><span style={{ minWidth: 16, textAlign: 'center' }}>{voucherExtraRows >= 0 ? '+' : ''}{voucherExtraRows}</span><button onClick={() => setVoucherExtraRows(v => Math.min(v + 1, 8))} style={{ fontSize: 13, width: 20, height: 20, border: '1px solid #d4d4d8', borderRadius: 4, background: '#fff', cursor: 'pointer', padding: 0, lineHeight: '18px' }}>+</button><span>rows</span></span>}
           {(credits || filter === 'monthly') && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : filter === 'monthly' ? 'Print Summary' : 'Print Report'}</button>}
           {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
         </div>
@@ -853,12 +855,22 @@ export default function DailyReconcile() {
                           <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                           <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                         </td></tr>
+                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
+                          <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
+                            <div className="dr-voucher">
+                              <div className="dr-v-box">
+                                {Array.from({ length: 4 + (i === 0 ? voucherExtraRows : 0) }, (_, r) => (
+                                  <div key={r} className="dr-v-row">&nbsp;</div>
+                                ))}
+                              </div>
+                            </div>
+                          </td></tr>
+                        ))}
                         {[...grouped.entries()].map(([name, entries], vi) => {
-                          const isHidden = vi < voucherStartPos - 1;
                           const hasSplits = entries.some(d => debtorSplits[d.key]);
                           const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
                           return (
-                          <tr key={vi} style={isHidden ? { visibility: 'hidden' } : undefined}><td>
+                          <tr key={vi}><td>
                             <div className="dr-voucher">
                               <div className="dr-v-box">
                                 <div className="dr-v-row">
