@@ -603,11 +603,12 @@ export default function DailyReconcile() {
         <span style={{ fontSize: 11, color: '#a1a1aa', fontWeight: 400 }}>
           {hasRecon ? 'Bank vs System · Auto-matched by amount' : 'Upload daily bank statement · Verify credits'}
         </span>
-        {credits && <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-          {filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
-          <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : 'Print Report'}</button>
-          <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>
-        </div>}
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button onClick={() => setFilter(f => f === 'monthly' ? (debtorOnly ? 'debtor' : 'all') : 'monthly')} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #d97706', background: filter === 'monthly' ? '#d97706' : '#fff', color: filter === 'monthly' ? '#fff' : '#d97706', cursor: 'pointer', fontWeight: 700 }}>{filter === 'monthly' ? '← Back' : 'POS Monthly Summary'}</button>
+          {credits && filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
+          {credits && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : 'Print Report'}</button>}
+          {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
+        </div>
       </div>
       <div className="dr-print-header">
         <h2>POS DAILY DUITNOW RECONCILIATION REPORT</h2>
@@ -641,7 +642,7 @@ export default function DailyReconcile() {
         {error && <div className="dr-error">{error}</div>}
 
         {/* Bank uploaded, no system: show system upload prompt + manual view */}
-        {credits && !sysEntries && (
+        {credits && !sysEntries && filter !== 'monthly' && (
           <>
             <div className="dr-summary">
               <div style={{ fontSize: 12, color: '#15803d' }}>
@@ -1494,8 +1495,8 @@ export default function DailyReconcile() {
           </>
         )}
 
-        {/* POS Monthly Summary — accessible even after Clear All */}
-        {!credits && !sysEntries && Object.keys(monthlyData).length > 0 && (() => {
+        {/* POS Monthly Summary — accessible from top bar in any mode */}
+        {filter === 'monthly' && !hasRecon && (() => {
           const entries = Object.entries(monthlyData)
             .filter(([date]) => date.startsWith(monthlyMonth))
             .sort(([a], [b]) => a.localeCompare(b));
@@ -1508,7 +1509,7 @@ export default function DailyReconcile() {
           return (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <button className={`dr-tab active`} style={{ background: '#d97706', borderColor: '#d97706' }}>POS Monthly Summary</button>
+                <span style={{ fontWeight: 700, fontSize: 13, color: '#92400e' }}>POS Monthly Summary</span>
                 <select value={monthlyMonth} onChange={e => setMonthlyMonth(e.target.value)} style={{ fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #d4d4d8' }}>
                   {months.map(m => <option key={m} value={m}>{new Date(m + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</option>)}
                 </select>
