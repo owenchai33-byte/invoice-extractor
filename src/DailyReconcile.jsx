@@ -357,6 +357,7 @@ export default function DailyReconcile() {
   const [draggingSys, setDraggingSys] = useState(false);
   const [debtorChecked, setDebtorChecked] = useState(() => new Set());
   const [debtorSplits, setDebtorSplits] = useState(() => { try { return JSON.parse(localStorage.getItem('dr_debtor_splits_v1')) || {}; } catch { return {}; } });
+  const [debtorOnly, setDebtorOnly] = useState(false);
   const [debtorPrintMode, setDebtorPrintMode] = useState(false);
   const [voucherStartPos, setVoucherStartPos] = useState(1);
   const [monthlyData, setMonthlyData] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_MONTHLY)) || {}; } catch { return {}; } });
@@ -648,8 +649,9 @@ export default function DailyReconcile() {
                   {manualChecked}/{filtered.length} verified
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button onClick={() => setDebtorOnly(p => !p)} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
+                {!debtorOnly && <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>}
                 <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
               </div>
             </div>
@@ -662,6 +664,7 @@ export default function DailyReconcile() {
               </div>
             )}
 
+            {!debtorOnly ? (
             <div className="dr-section">
               <table className="dr-table">
                 <thead><tr>
@@ -692,6 +695,244 @@ export default function DailyReconcile() {
                 </tbody>
               </table>
             </div>
+            ) : (() => {
+              const debtorRows = filtered.map((t, i) => ({ idx: credits.indexOf(t), bank: t, key: 'dbo' + i }));
+              const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
+              const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+              const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
+              const grouped = new Map();
+              tickedDebtors.forEach(d => {
+                const name = cleanDebtorName(d.bank.description);
+                if (!grouped.has(name)) grouped.set(name, []);
+                grouped.get(name).push(d);
+              });
+              return (<>
+                <div className="dr-section">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600 }}>Debtor Payments — {debtorTickedCount}/{debtorRows.length} selected for voucher</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+                      <button className="dr-print" onClick={() => { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); }}>Print Vouchers</button>
+                    </div>
+                  </div>
+                  <table className="dr-table">
+                    <thead><tr>
+                      <th style={{ width: 32 }}><button className="dr-tick-all" onClick={() => { const allKeys = debtorRows.map(d => d.key); const allTicked = allKeys.every(k => debtorChecked.has(k)); setDebtorChecked(allTicked ? new Set() : new Set(allKeys)); }}>✓</button></th>
+                      <th>#</th><th>Debtor</th><th>Date</th><th>Ref</th><th className="dr-amt">Amount (RM)</th>
+                    </tr></thead>
+                    <tbody>
+                      {debtorRows.map((d, j) => {
+                        const isTicked = debtorChecked.has(d.key);
+                        const splits = debtorSplits[d.key];
+                        const hasSplit = splits && splits.length > 0;
+                        const toggleSplit = () => {
+                          setDebtorSplits(prev => {
+                            const next = { ...prev };
+                            if (next[d.key]) { delete next[d.key]; } else { next[d.key] = [{ invoiceNo: '', amount: '' }, { invoiceNo: '', amount: '' }]; }
+                            return next;
+                          });
+                        };
+                        const updateSplit = (si, field, val) => {
+                          setDebtorSplits(prev => {
+                            const next = { ...prev };
+                            const arr = [...(next[d.key] || [])];
+                            arr[si] = { ...arr[si], [field]: val };
+                            next[d.key] = arr;
+                            return next;
+                          });
+                        };
+                        const addSplitRow = () => {
+                          setDebtorSplits(prev => {
+                            const next = { ...prev };
+                            next[d.key] = [...(next[d.key] || []), { invoiceNo: '', amount: '' }];
+                            return next;
+                          });
+                        };
+                        const removeSplitRow = (si) => {
+                          setDebtorSplits(prev => {
+                            const next = { ...prev };
+                            const arr = (next[d.key] || []).filter((_, k) => k !== si);
+                            if (arr.length === 0) delete next[d.key]; else next[d.key] = arr;
+                            return next;
+                          });
+                        };
+                        return (
+                          <React.Fragment key={d.key}>
+                          <tr className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
+                            <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleDebtor(d.key)} /></td>
+                            <td className="dr-count-col">{j + 1}</td>
+                            <td className="dr-name" title={d.bank.description}>{cleanDebtorName(d.bank.description)}<div className="dr-tip">{d.bank.description}</div></td>
+                            <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.bank.date}</td>
+                            <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{extractRef(d.bank.description)}</td>
+                            <td className="dr-amt">
+                              {fmtAmt(d.bank.credit)}
+                              <button className="noP" onClick={toggleSplit} style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #7c3aed', background: hasSplit ? '#7c3aed' : '#fff', color: hasSplit ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 600 }}>{hasSplit ? 'Unsplit' : 'Split'}</button>
+                            </td>
+                          </tr>
+                          {hasSplit && splits.map((sp, si) => (
+                            <tr key={d.key + '_s' + si} className="noP" style={{ background: '#faf5ff' }}>
+                              <td colSpan={3}></td>
+                              <td colSpan={2} style={{ fontSize: 12 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <span style={{ color: '#7c3aed', fontWeight: 600, fontSize: 11 }}>Invoice {si + 1}:</span>
+                                  <input type="text" value={sp.invoiceNo} placeholder="Invoice No." onChange={e => updateSplit(si, 'invoiceNo', e.target.value)}
+                                    style={{ width: 140, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit' }} />
+                                </div>
+                              </td>
+                              <td className="dr-amt" style={{ fontSize: 12 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
+                                  <input type="number" step="0.01" value={sp.amount} placeholder="0.00" onChange={e => updateSplit(si, 'amount', e.target.value)}
+                                    style={{ width: 100, border: '1px solid #c4b5fd', borderRadius: 3, padding: '2px 6px', fontSize: 12, fontFamily: 'inherit', textAlign: 'right' }} />
+                                  <button onClick={() => removeSplitRow(si)} style={{ border: 'none', background: 'none', color: '#dc2626', cursor: 'pointer', fontSize: 12, padding: 0 }}>✕</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                          {hasSplit && (
+                            <tr className="noP" style={{ background: '#faf5ff' }}>
+                              <td colSpan={6} style={{ padding: '2px 10px', borderBottom: '1px solid #c4b5fd' }}>
+                                <button onClick={addSplitRow} style={{ fontSize: 11, color: '#7c3aed', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: 0 }}>+ Add Invoice Row</button>
+                              </td>
+                            </tr>
+                          )}
+                          </React.Fragment>
+                        );
+                      })}
+                      {debtorRows.length === 0 && (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 20, fontStyle: 'italic' }}>No credits for this date</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="dr-vouchers-print">
+                  {voucherStartPos > 1 ? (
+                    <table className="dr-v-table">
+                      <tbody>
+                        <tr style={{ visibility: 'hidden' }}><td>
+                          <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                          <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                        </td></tr>
+                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
+                          <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
+                            <div className="dr-voucher">
+                              <div className="dr-v-box">
+                                <div className="dr-v-row"></div>
+                              </div>
+                            </div>
+                          </td></tr>
+                        ))}
+                        {[...grouped.entries()].map(([name, entries], vi) => {
+                          const hasSplits = entries.some(d => debtorSplits[d.key]);
+                          const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
+                          return (
+                          <tr key={vi}><td>
+                            <div className="dr-voucher">
+                              <div className="dr-v-box">
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">DATE:</span>
+                                  <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
+                                  <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                  <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                                  {hasSplits && splitRows.length > 1 && splitRows.slice(1).map((_, oi) => (
+                                    <React.Fragment key={'orf' + oi}><span className="dr-v-or-prefix" style={{ marginLeft: 8 }}>/</span><span className="dr-v-or-fill"></span></React.Fragment>
+                                  ))}
+                                </div>
+                                {entries.map((d, ei) => (
+                                  <div key={ei} className="dr-v-row">
+                                    <span className="dr-v-lbl">REF NO.:</span>
+                                    <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                                    {hasSplits && <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, border: '1.5px solid #000', borderRadius: 4, padding: '0 6px', lineHeight: '18px' }}>SPLIT</span>}
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: hasSplits ? 8 : 'auto' }}>AMOUNT: RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                                  </div>
+                                ))}
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
+                                </div>
+                                {hasSplits ? splitRows.map((sp, si) => (
+                                  <div key={'sp' + si} className="dr-v-row">
+                                    <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}></span>
+                                    <span className="dr-v-lbl">INVOICE NO.:</span>
+                                    <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val" style={{ borderBottom: '1px solid #000' }}>{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
+                                  </div>
+                                )) : (
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">INVOICE NO.:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
+                                </div>
+                                )}
+                              </div>
+                            </div>
+                          </td></tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  ) : (
+                  <table className="dr-v-table">
+                    <thead><tr><td>
+                      <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
+                      <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
+                    </td></tr></thead>
+                    <tbody>
+                      {[...grouped.entries()].map(([name, entries], vi) => {
+                          const hasSplits = entries.some(d => debtorSplits[d.key]);
+                          const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
+                          return (
+                        <tr key={vi}><td>
+                          <div className="dr-voucher">
+                            <div className="dr-v-box">
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">DATE:</span>
+                                <span className="dr-v-fill" style={{ fontWeight: 700 }}>{entries[0].bank.date}</span>
+                                <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                <span className="dr-v-or-prefix">OR-{(() => { const p = entries[0].bank.date.match(/(\d{2})\/(\d{2})\/\d{2}(\d{2})/); return p ? p[3] + p[2] + '/' : ''; })()}</span><span className="dr-v-or-fill"></span>
+                                {hasSplits && splitRows.length > 1 && splitRows.slice(1).map((_, oi) => (
+                                  <React.Fragment key={'orf' + oi}><span className="dr-v-or-prefix" style={{ marginLeft: 8 }}>/</span><span className="dr-v-or-fill"></span></React.Fragment>
+                                ))}
+                              </div>
+                              {entries.map((d, ei) => (
+                                <div key={ei} className="dr-v-row">
+                                  <span className="dr-v-lbl">REF NO.:</span>
+                                  <span className="dr-v-fill">{extractRef(d.bank.description)}</span>
+                                  {hasSplits && <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, border: '1.5px solid #000', borderRadius: 4, padding: '0 6px', lineHeight: '18px' }}>SPLIT</span>}
+                                  <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: hasSplits ? 8 : 'auto' }}>AMOUNT: RM</span>
+                                  <span className="dr-v-fill dr-v-amt-val">{fmtAmt(d.bank.credit)}</span>
+                                </div>
+                              ))}
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>{cleanDebtorName(entries[0].bank.description)}</span>
+                              </div>
+                              {hasSplits ? splitRows.map((sp, si) => (
+                                <div key={'or' + si} className="dr-v-row">
+                                  <span className="dr-v-lbl">A/C:</span><span className="dr-v-fill" style={{ borderBottom: '1px solid #000', minWidth: 60 }}></span>
+                                  <span className="dr-v-lbl">INVOICE NO.:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{sp.invoiceNo || ''}</span>
+                                  <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>RM</span>
+                                  <span className="dr-v-fill dr-v-amt-val" style={{ borderBottom: '1px solid #000' }}>{sp.amount ? fmtAmt(parseFloat(sp.amount)) : ''}</span>
+                                </div>
+                              )) : (
+                              <div className="dr-v-row">
+                                <span className="dr-v-lbl">INVOICE NO.:</span>
+                                <span className="dr-v-fill" style={{ flex: 1, borderBottom: '1px solid #000' }}>{entries.map(d => extractInvoice(d.bank.description)).filter(Boolean).join(', ')}</span>
+                              </div>
+                              )}
+                            </div>
+                          </div>
+                        </td></tr>
+                          );
+                      })}
+                    </tbody>
+                  </table>
+                  )}
+                </div>
+              </>);
+            })()}
           </>
         )}
 

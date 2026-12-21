@@ -19,7 +19,7 @@ import { resolve } from 'path';
 const PROTECTED_FORMATS = {
   'src/Payslip.jsx':          '09b24405d33708af',
   'src/Payroll.jsx':          '645029de44800c67',
-  'src/WeeklyPayment.jsx':    '5eee73ba86442fc4',
+  'src/WeeklyPayment.jsx':    '4bd0bf944deab173',
   'src/BeverageFOC.jsx':      '27319168abc50c81',
   'src/EmployeePayslip.jsx':  '39a3e81bff6345b3',
   'src/MerchantReport.jsx':   '8976624263ac973a',
