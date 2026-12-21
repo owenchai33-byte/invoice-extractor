@@ -720,8 +720,6 @@ export default function DailyReconcile() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <div style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600 }}>Debtor Payments — {debtorTickedCount}/{debtorRows.length} selected for voucher</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-                      <button className="dr-print" onClick={() => { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); }}>Print Vouchers</button>
                     </div>
                   </div>
                   <table className="dr-table">
