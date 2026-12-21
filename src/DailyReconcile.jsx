@@ -460,6 +460,7 @@ export default function DailyReconcile() {
         setError('No credit transactions found in this PDF.');
       } else {
         setCredits(all);
+        setFilter(f => f === 'monthly' ? 'all' : f);
         setManualMatches([]); setSelBank(new Set()); setSelSys(new Set());
         try { localStorage.setItem(LS_BANK, JSON.stringify(all)); } catch {}
         const newChecked = new Set(all.map((_, i) => 'b' + i));
@@ -644,23 +645,26 @@ export default function DailyReconcile() {
         {loading && <div className="dr-loading">{loading === 'bank' ? 'Reading bank statement...' : 'Reading system report...'}</div>}
         {error && <div className="dr-error">{error}</div>}
 
-        {/* Bank uploaded, no system: show system upload prompt + manual view */}
+        {/* Bank uploaded, no system: summary bar always visible */}
+        {credits && !sysEntries && (
+          <div className="dr-summary">
+            <div style={{ fontSize: 12, color: '#15803d' }}>
+              <strong style={{ color: '#166534' }}>🏦 Bank: {activeDate || '—'}</strong> — {filtered.length} credits
+              <span style={{ marginLeft: 12, fontWeight: 700, color: manualChecked === filtered.length ? '#166534' : '#d97706' }}>
+                {manualChecked}/{filtered.length} verified
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              {!debtorOnly && <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>}
+              <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
+              <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
+            </div>
+          </div>
+        )}
+
+        {/* Bank uploaded, no system: data view (hidden when viewing monthly) */}
         {credits && !sysEntries && filter !== 'monthly' && (
           <>
-            <div className="dr-summary">
-              <div style={{ fontSize: 12, color: '#15803d' }}>
-                <strong style={{ color: '#166534' }}>🏦 Bank: {activeDate || '—'}</strong> — {filtered.length} credits
-                <span style={{ marginLeft: 12, fontWeight: 700, color: manualChecked === filtered.length ? '#166534' : '#d97706' }}>
-                  {manualChecked}/{filtered.length} verified
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {!debtorOnly && <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>}
-                <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
-                <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
-              </div>
-            </div>
-
             {dates.length > 1 && (
               <div className="dr-tabs">
                 {dates.map(d => (
