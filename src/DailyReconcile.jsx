@@ -305,6 +305,8 @@ function cleanDebtorName(desc) {
     .replace(/\s*\d+\s*(Bills?)\b.*/i, '')
     .replace(/\s*\d{4,}\s*$/i, '')
     .replace(/\s*\b(Fund\s*Transfer|FundTransfer|CJK\s*pay(?:ment)?|CJKpay(?:ment)?)\s*$/i, '')
+    .replace(/\s*(air\s*tin\s*payment|bayar(?:an)?|pembayaran|pindahan)\s*$/i, '')
+    .replace(/(?<=[A-Z])[a-z].*$/g, '')
     .replace(/CJK$/i, '')
     .replace(/[-\s]+$/g, '')
     .replace(/\s+/g, ' ')
