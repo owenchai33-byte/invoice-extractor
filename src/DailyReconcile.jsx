@@ -517,7 +517,8 @@ export default function DailyReconcile() {
     setCredits(null);
     setSysEntries(null);
     setChecked(new Set());
-    setFilter('all');
+    setDebtorOnly(false);
+    setFilter(Object.keys(monthlyData).length > 0 ? 'monthly' : 'all');
   };
 
   const toggleCheck = (key) => setChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
@@ -966,7 +967,7 @@ export default function DailyReconcile() {
             <div className="dr-tabs">
               {!debtorOnly && <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>}
               <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>{debtorOnly ? 'Debtor Payment' : 'Debtor Payment'} {debtorOnly ? credits.filter(t => t.date === (dates[0] || '')).length : recon.bankOnly.length}</button>
-              <button onClick={() => { setDebtorOnly(p => { if (!p) setFilter('debtor'); return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700, alignSelf: 'center' }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
+              <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700, alignSelf: 'center' }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
               {!debtorOnly && <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>Monthly POS Summary</button>}
               {(() => {
                 const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
@@ -1491,6 +1492,73 @@ export default function DailyReconcile() {
             })()}
           </>
         )}
+
+        {/* Monthly POS Summary — accessible even after Clear All */}
+        {!credits && !sysEntries && Object.keys(monthlyData).length > 0 && (() => {
+          const entries = Object.entries(monthlyData)
+            .filter(([date]) => date.startsWith(monthlyMonth))
+            .sort(([a], [b]) => a.localeCompare(b));
+          const totalBank = entries.reduce((s, [, d]) => s + d.bank, 0);
+          const totalSys = entries.reduce((s, [, d]) => s + d.sys, 0);
+          const diff = totalBank - totalSys;
+          const isMatch = Math.abs(diff) < 0.005;
+          const months = [...new Set(Object.keys(monthlyData).map(d => d.slice(0, 7)))].sort().reverse();
+          if (!months.includes(monthlyMonth)) months.unshift(monthlyMonth);
+          return (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <button className={`dr-tab active`} style={{ background: '#d97706', borderColor: '#d97706' }}>Monthly POS Summary</button>
+                <select value={monthlyMonth} onChange={e => setMonthlyMonth(e.target.value)} style={{ fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #d4d4d8' }}>
+                  {months.map(m => <option key={m} value={m}>{new Date(m + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</option>)}
+                </select>
+                <span style={{ fontSize: 12, color: '#71717a' }}>{entries.length} day(s) recorded</span>
+              </div>
+              <div className="dr-section">
+                <table className="dr-table">
+                  <thead><tr>
+                    <th style={{ width: 32 }}>#</th>
+                    <th>Date</th>
+                    <th style={{ textAlign: 'center' }}>Entries</th>
+                    <th className="dr-amt">Bank (RM)</th>
+                    <th className="dr-amt">System (RM)</th>
+                    <th className="dr-amt">Difference</th>
+                  </tr></thead>
+                  <tbody>
+                    {entries.map(([date, d], i) => {
+                      const dayDiff = d.bank - d.sys;
+                      return (
+                        <tr key={date}>
+                          <td style={{ textAlign: 'center', color: '#71717a', fontSize: 11 }}>{i + 1}</td>
+                          <td>{date.split('-').reverse().join('/')}</td>
+                          <td style={{ textAlign: 'center' }}>{d.count}</td>
+                          <td className="dr-amt">{fmtAmt(d.bank)}</td>
+                          <td className="dr-amt">{fmtAmt(d.sys)}</td>
+                          <td className="dr-amt" style={{ color: Math.abs(dayDiff) < 0.005 ? '#166534' : '#dc2626' }}>{Math.abs(dayDiff) < 0.005 ? '—' : (dayDiff > 0 ? '+' : '') + fmtAmt(dayDiff)}</td>
+                        </tr>
+                      );
+                    })}
+                    {entries.length === 0 && (
+                      <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No data for this month yet. Daily totals save automatically when you reconcile.</td></tr>
+                    )}
+                    {entries.length > 0 && (<>
+                      <tr className="dr-total">
+                        <td colSpan={2}>Monthly Total</td>
+                        <td style={{ textAlign: 'center', fontWeight: 700 }}>{entries.reduce((s, [, d]) => s + d.count, 0)}</td>
+                        <td className="dr-amt">{fmtAmt(totalBank)}</td>
+                        <td className="dr-amt">{fmtAmt(totalSys)}</td>
+                        <td className="dr-amt" style={{ fontWeight: 700 }}>{isMatch ? '—' : (diff > 0 ? '+' : '') + fmtAmt(diff)}</td>
+                      </tr>
+                      <tr className="dr-variance" style={{ background: isMatch ? '#f0fdf4' : '#fef2f2' }}>
+                        <td colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Over Received' : '⬇️ Short Received'}</td>
+                        <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                      </tr>
+                    </>)}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
