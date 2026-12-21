@@ -304,6 +304,7 @@ function cleanDebtorName(desc) {
     .replace(/\s*\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*(\s+and\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*)?\s*\d*\s*(Bills?)?\s*$/gi, '')
     .replace(/\s*\d+\s*(Bills?)\b.*/i, '')
     .replace(/\s*\d{4,}\s*$/i, '')
+    .replace(/\s*\b(Fund\s*Transfer|FundTransfer|CJK\s*pay(?:ment)?|CJKpay(?:ment)?)\s*$/i, '')
     .replace(/CJK$/i, '')
     .replace(/[-\s]+$/g, '')
     .replace(/\s+/g, ' ')
