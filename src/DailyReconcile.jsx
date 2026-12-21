@@ -634,16 +634,25 @@ export default function DailyReconcile() {
           }}>Save to Monthly</button>}
           {credits && <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); const bankDates = [...new Set(credits.map(t => t.date))]; const updated = { ...monthlyData }; let changed = false; bankDates.forEach(dateStr => { const [dd, mm, yyyy] = dateStr.split('/'); if (dd && mm && yyyy) { const isoDate = `${yyyy}-${mm}-${dd}`; if (updated[isoDate]) { delete updated[isoDate]; changed = true; } } }); if (changed) { setMonthlyData(updated); try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {} } } else { setFilter('all'); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>}
           {credits && filter === 'debtor' && <label className="dr-start-pos" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#71717a' }}>Start at #<select value={voucherStartPos} onChange={e => setVoucherStartPos(Number(e.target.value))} style={{ fontSize: 12, padding: '2px 4px', borderRadius: 4, border: '1px solid #d4d4d8' }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
-          {credits && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : 'Print Report'}</button>}
+          {(credits || filter === 'monthly') && <button className="dr-print" onClick={() => { if (filter === 'debtor') { setDebtorPrintMode(true); setTimeout(() => { window.print(); setDebtorPrintMode(false); }, 100); } else { window.print(); } }}>{filter === 'debtor' ? 'Print Vouchers' : filter === 'monthly' ? 'Print Monthly' : 'Print Report'}</button>}
           {credits && <button className="dr-clear" onClick={() => { if (window.confirm('Clear all daily reconcile data?')) clearAll(); }}>Clear All</button>}
         </div>
       </div>
       <div className="dr-print-header">
-        <h2>POS DAILY DUITNOW RECONCILIATION REPORT</h2>
-        {hasRecon && <div>Date: {dates.join(', ')}</div>}
-        {credits && !sysEntries && <div>Date: {activeDate}</div>}
-        {hasRecon && (() => { const tickedRows = reconRows.filter(r => checked.has(r.key)); const tBank = tickedRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0); const tSys = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0); return <div>{tickedRows.length} matched — Bank: {fmtAmt(tBank)} · System: {fmtAmt(tSys)}</div>; })()}
-        {credits && !sysEntries && <div>{manualChecked}/{filtered.length} verified</div>}
+        {filter === 'monthly' ? (
+          <>
+            <h2>POS MONTHLY SUMMARY REPORT</h2>
+            <div>{new Date(monthlyMonth + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</div>
+          </>
+        ) : (
+          <>
+            <h2>POS DAILY DUITNOW RECONCILIATION REPORT</h2>
+            {hasRecon && <div>Date: {dates.join(', ')}</div>}
+            {credits && !sysEntries && <div>Date: {activeDate}</div>}
+            {hasRecon && (() => { const tickedRows = reconRows.filter(r => checked.has(r.key)); const tBank = tickedRows.filter(r => r.bankIdx != null).reduce((s, r) => s + credits[r.bankIdx].credit, 0); const tSys = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => s + sysEntries[r.sysIdx].amount, 0); return <div>{tickedRows.length} matched — Bank: {fmtAmt(tBank)} · System: {fmtAmt(tSys)}</div>; })()}
+            {credits && !sysEntries && <div>{manualChecked}/{filtered.length} verified</div>}
+          </>
+        )}
         <div style={{ fontSize: 8, color: '#71717a' }}>Printed: {new Date().toLocaleDateString('en-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
       </div>
       <div className="dr-body">
@@ -1693,6 +1702,7 @@ td.dr-manual-span:last-child{border-right:3px solid #7c3aed}
 .dr-table th:first-child,.dr-table td:first-child{width:16px!important;text-align:center!important}
 .dr-name{max-width:240px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .dr-tip{display:none!important}
+.dr-table td:last-child button{display:none!important}
 .dr-total{background:#f0fdf4!important;font-size:12.2px!important}
 .dr-total td{border-top:2px solid #999!important;border:1px solid #999!important;padding:3px 6px!important}
 .dr-variance td{border:1px solid #999!important;padding:3px 6px!important;font-size:12.2px!important}
