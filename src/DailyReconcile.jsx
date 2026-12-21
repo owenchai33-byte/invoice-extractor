@@ -654,9 +654,9 @@ export default function DailyReconcile() {
                 </span>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <button onClick={() => setDebtorOnly(p => !p)} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
                 {!debtorOnly && <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>Upload System Report</button>}
                 <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>Upload New Bank</button>
+                <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
               </div>
             </div>
 
@@ -679,7 +679,7 @@ export default function DailyReconcile() {
                     <tr key={i} className={checked.has('b' + i) ? 'dr-checked' : 'dr-unticked'}>
                       <td><input type="checkbox" className="dr-check" checked={checked.has('b' + i)} onChange={() => toggleCheck('b' + i)} /><span className="dr-tick">✓</span></td>
                       <td style={{ color: '#71717a', fontSize: 11 }}>{j + 1}</td>
-                      <td className="dr-name" title={t.description}>{shortName(t.description)}<div className="dr-tip">{t.description}</div></td>
+                      <td className="dr-name" title={t.description}>{cleanDebtorName(t.description)}<div className="dr-tip">{t.description}</div></td>
                       <td className="dr-page">p{t.page}</td>
                       <td className="dr-amt">{fmtAmt(t.credit)}</td>
                     </tr>
@@ -965,12 +965,12 @@ export default function DailyReconcile() {
               })()}
               <button className="dr-upload-new" onClick={() => bankRef.current?.click()}>New Bank</button>
               <button className="dr-sys-btn" onClick={() => sysRef.current?.click()}>New System</button>
+              <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700 }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
             </div>
 
             <div className="dr-tabs">
               {!debtorOnly && <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>}
               <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>{debtorOnly ? 'Debtor Payment' : 'Debtor Payment'} {debtorOnly ? credits.filter(t => t.date === (dates[0] || '')).length : recon.bankOnly.length}</button>
-              <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700, alignSelf: 'center' }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
               {!debtorOnly && <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>POS Monthly Summary</button>}
               {(() => {
                 const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
@@ -1087,7 +1087,7 @@ export default function DailyReconcile() {
                       >
                         <td onClick={e => e.stopPropagation()}><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleCheck(r.key)} /><span className="dr-tick">✓</span></td>
                         <td className="dr-count-col">{isTicked ? tickNum : j + 1}</td>
-                        <td className="dr-name" title={bank ? bank.description : ''}>{bank ? shortName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
+                        <td className="dr-name" title={bank ? bank.description : ''}>{bank ? cleanDebtorName(bank.description) : '—'}{bank && <div className="dr-tip">{bank.description}</div>}</td>
                         <td className="dr-amt dr-eq-col">{bank ? fmtAmt(bank.credit) : '—'}</td>
                         {!isSplitPart && !isManualPart && (
                           <td className={`dr-center dr-eq-col${isFirstSplit && r.manual ? ' dr-manual-span' : ''}`} rowSpan={isFirstSplit ? splitSpans.get(j) : undefined} style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap', verticalAlign: isFirstSplit ? 'middle' : undefined }}>
