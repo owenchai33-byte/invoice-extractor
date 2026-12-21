@@ -1236,8 +1236,7 @@ export default function DailyReconcile() {
                             <td></td>
                           </tr>
                           <tr className="dr-variance" style={{ background: isMatch ? '#f0fdf4' : '#fef2f2' }}>
-                            <td colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Over Received' : '⬇️ Short Received'}</td>
-                            <td className="dr-amt" colSpan={4} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                            <td colSpan={7} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14, textAlign: 'center' }}>{isMatch ? 'Exact Match' : diff > 0 ? `Over Received — RM ${fmtAmt(Math.abs(diff))}` : `Short Received — RM ${fmtAmt(Math.abs(diff))}`}</td>
                           </tr>
                         </>)}
                       </tbody>
@@ -1560,8 +1559,7 @@ export default function DailyReconcile() {
                         <td></td>
                       </tr>
                       <tr className="dr-variance" style={{ background: isMatch ? '#f0fdf4' : '#fef2f2' }}>
-                        <td colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Over Received' : '⬇️ Short Received'}</td>
-                        <td className="dr-amt" colSpan={4} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                        <td colSpan={7} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14, textAlign: 'center' }}>{isMatch ? 'Exact Match' : diff > 0 ? `Over Received — RM ${fmtAmt(Math.abs(diff))}` : `Short Received — RM ${fmtAmt(Math.abs(diff))}`}</td>
                       </tr>
                     </>)}
                   </tbody>
