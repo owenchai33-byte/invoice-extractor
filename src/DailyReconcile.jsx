@@ -968,7 +968,7 @@ export default function DailyReconcile() {
               {!debtorOnly && <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>}
               <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>{debtorOnly ? 'Debtor Payment' : 'Debtor Payment'} {debtorOnly ? credits.filter(t => t.date === (dates[0] || '')).length : recon.bankOnly.length}</button>
               <button onClick={() => { setDebtorOnly(p => { if (!p) { setFilter('debtor'); setSysEntries(null); localStorage.removeItem(LS_SYS); } return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700, alignSelf: 'center' }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
-              {!debtorOnly && <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>Monthly POS Summary</button>}
+              {!debtorOnly && <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>POS Monthly Summary</button>}
               {(() => {
                 const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
                 return savedDates.length > 0 ? <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 8, alignSelf: 'center' }}>✓ Saved {savedDates.join(', ')}</span> : null;
@@ -990,6 +990,7 @@ export default function DailyReconcile() {
                   const dayTickedBank = tickedRows.filter(r => r.bankIdx != null && credits[r.bankIdx].date === dateStr).reduce((s, r) => s + credits[r.bankIdx].credit, 0);
                   const dayTickedSys = tickedRows.filter(r => r.sysIdx != null).reduce((s, r) => { const se = sysEntries[r.sysIdx]; const [sd, sm, sy] = (se.date || '').split('/'); return sd === dd && sm === mm && sy === yyyy ? s + se.amount : s; }, 0);
                   if (dayTickedBank > 0 || dayTickedSys > 0) updated[isoDate] = { bank: Math.round(dayTickedBank * 100) / 100, sys: Math.round(dayTickedSys * 100) / 100, count: tickedRows.filter(r => r.bankIdx != null && credits[r.bankIdx].date === dateStr).length };
+                  else delete updated[isoDate];
                 });
                 setMonthlyData(updated);
                 try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {}
@@ -1493,7 +1494,7 @@ export default function DailyReconcile() {
           </>
         )}
 
-        {/* Monthly POS Summary — accessible even after Clear All */}
+        {/* POS Monthly Summary — accessible even after Clear All */}
         {!credits && !sysEntries && Object.keys(monthlyData).length > 0 && (() => {
           const entries = Object.entries(monthlyData)
             .filter(([date]) => date.startsWith(monthlyMonth))
@@ -1507,7 +1508,7 @@ export default function DailyReconcile() {
           return (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <button className={`dr-tab active`} style={{ background: '#d97706', borderColor: '#d97706' }}>Monthly POS Summary</button>
+                <button className={`dr-tab active`} style={{ background: '#d97706', borderColor: '#d97706' }}>POS Monthly Summary</button>
                 <select value={monthlyMonth} onChange={e => setMonthlyMonth(e.target.value)} style={{ fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #d4d4d8' }}>
                   {months.map(m => <option key={m} value={m}>{new Date(m + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</option>)}
                 </select>
