@@ -964,14 +964,15 @@ export default function DailyReconcile() {
             </div>
 
             <div className="dr-tabs">
-              <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>
-              {recon.bankOnly.length > 0 && <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>Debtor Payment {recon.bankOnly.length}</button>}
+              {!debtorOnly && <button className={`dr-tab${filter !== 'debtor' && filter !== 'monthly' ? ' active' : ''} done`} onClick={() => setFilter('all')}>POS DuitNow {recon.matched.length + recon.bankOnly.length + recon.sysOnly.length}</button>}
+              <button className={`dr-tab${filter === 'debtor' ? ' active' : ''}`} style={filter === 'debtor' ? { background: '#7c3aed', borderColor: '#7c3aed' } : { borderColor: '#7c3aed', color: '#7c3aed' }} onClick={() => setFilter('debtor')}>{debtorOnly ? 'Debtor Payment' : 'Debtor Payment'} {debtorOnly ? credits.filter(t => t.date === (dates[0] || '')).length : recon.bankOnly.length}</button>
+              <button onClick={() => { setDebtorOnly(p => { if (!p) setFilter('debtor'); return !p; }); }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 4, border: '1.5px solid #7c3aed', background: debtorOnly ? '#7c3aed' : '#fff', color: debtorOnly ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 700, alignSelf: 'center' }}>{debtorOnly ? '✓ Debtor Only' : 'Debtor Only'}</button>
               <button className={`dr-tab${filter === 'monthly' ? ' active' : ''}`} style={filter === 'monthly' ? { background: '#d97706', borderColor: '#d97706' } : { borderColor: '#d97706', color: '#d97706' }} onClick={() => setFilter('monthly')}>Monthly Summary</button>
               {(() => {
                 const savedDates = dates.filter(d => { const [dd, mm, yyyy] = d.split('/'); return monthlyData[`${yyyy}-${mm}-${dd}`]; });
                 return savedDates.length > 0 ? <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 8, alignSelf: 'center' }}>✓ Saved {savedDates.join(', ')}</span> : null;
               })()}
-              <button style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 10px', borderRadius: 6, border: '1px solid #d97706', background: '#fffbeb', color: '#92400e', cursor: 'pointer', alignSelf: 'center' }} onClick={() => {
+              {!debtorOnly && <button style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 10px', borderRadius: 6, border: '1px solid #d97706', background: '#fffbeb', color: '#92400e', cursor: 'pointer', alignSelf: 'center' }} onClick={() => {
                 const recon2 = effectiveRecon(credits, sysEntries, autoMatchOn, manualMatches);
                 if (!recon2) return;
                 const allRows = [];
@@ -992,7 +993,7 @@ export default function DailyReconcile() {
                 setMonthlyData(updated);
                 try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {}
                 alert('Saved to Monthly ✓');
-              }}>Save to Monthly</button>
+              }}>Save to Monthly</button>}
             </div>
             {filter !== 'debtor' && filter !== 'monthly' && (
               <div className="dr-sub-tabs">
@@ -1234,7 +1235,9 @@ export default function DailyReconcile() {
             })()}
 
             {filter === 'debtor' && (() => {
-              const debtorRows = recon.bankOnly.map(bi => ({ idx: bi, bank: credits[bi], key: 'db' + bi }));
+              const debtorRows = debtorOnly
+                ? credits.map((t, i) => ({ idx: i, bank: t, key: 'dbo' + i }))
+                : recon.bankOnly.map(bi => ({ idx: bi, bank: credits[bi], key: 'db' + bi }));
               const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
               const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
