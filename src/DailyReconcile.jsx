@@ -283,6 +283,7 @@ function cleanDebtorName(desc) {
   name = name
     .replace(/^DUITNOW.+?(CR|DR)[-\s]*/i, '')
     .replace(/^TSFR FUND.+?(CR|DR)[-\s]*/i, '')
+    .replace(/^SBQR\s+REF\s*/i, '')
     .replace(/^DEP-\S+[-\s]*/i, '')
     .replace(/^IMEPS\S*\s*/i, '')
     .replace(/^X{3,}\d+\s*/i, '')
