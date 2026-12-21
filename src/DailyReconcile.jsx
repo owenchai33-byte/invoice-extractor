@@ -641,7 +641,7 @@ export default function DailyReconcile() {
       <div className="dr-print-header">
         {filter === 'monthly' ? (
           <>
-            <h2>POS MONTHLY SUMMARY REPORT</h2>
+            <h2>POS DUITNOW MONTHLY SUMMARY REPORT</h2>
             <div>{new Date(monthlyMonth + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</div>
           </>
         ) : (
@@ -1195,9 +1195,6 @@ export default function DailyReconcile() {
               return (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <select value={monthlyMonth} onChange={e => setMonthlyMonth(e.target.value)} style={{ fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #d4d4d8' }}>
-                      {months.map(m => <option key={m} value={m}>{new Date(m + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</option>)}
-                    </select>
                     <span style={{ fontSize: 12, color: '#71717a' }}>{entries.length} day(s) recorded</span>
                   </div>
                   <div className="dr-section">
@@ -1209,7 +1206,6 @@ export default function DailyReconcile() {
                         <th className="dr-amt">Bank (RM)</th>
                         <th className="dr-amt">System (RM)</th>
                         <th className="dr-amt">Difference</th>
-                        <th style={{ width: 32 }}></th>
                       </tr></thead>
                       <tbody>
                         {entries.map(([date, d], i) => {
@@ -1222,12 +1218,11 @@ export default function DailyReconcile() {
                               <td className="dr-amt">{fmtAmt(d.bank)}</td>
                               <td className="dr-amt">{fmtAmt(d.sys)}</td>
                               <td className="dr-amt" style={{ color: Math.abs(dayDiff) < 0.005 ? '#166534' : dayDiff > 0 ? '#dc2626' : '#dc2626' }}>{Math.abs(dayDiff) < 0.005 ? '—' : (dayDiff > 0 ? '+' : '') + fmtAmt(dayDiff)}</td>
-                              <td style={{ textAlign: 'center' }}><button onClick={() => { const updated = { ...monthlyData }; delete updated[date]; setMonthlyData(updated); try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {} }} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: 13, padding: '0 4px' }} title="Delete this day">×</button></td>
                             </tr>
                           );
                         })}
                         {entries.length === 0 && (
-                          <tr><td colSpan={7} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No data for this month yet. Daily totals save automatically when you reconcile.</td></tr>
+                          <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No data for this month yet. Daily totals save automatically when you reconcile.</td></tr>
                         )}
                         {entries.length > 0 && (<>
                           <tr className="dr-total">
@@ -1236,11 +1231,10 @@ export default function DailyReconcile() {
                             <td className="dr-amt">{fmtAmt(totalBank)}</td>
                             <td className="dr-amt">{fmtAmt(totalSys)}</td>
                             <td className="dr-amt" style={{ fontWeight: 700 }}>{isMatch ? '—' : (diff > 0 ? '+' : '') + fmtAmt(diff)}</td>
-                            <td></td>
                           </tr>
                           <tr className="dr-variance" style={{ background: isMatch ? '#f0fdf4' : '#fef2f2' }}>
                             <td colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Over Received' : '⬇️ Short Received'}</td>
-                            <td className="dr-amt" colSpan={4} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                            <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
                           </tr>
                         </>)}
                       </tbody>
@@ -1522,10 +1516,6 @@ export default function DailyReconcile() {
           return (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <span style={{ fontWeight: 700, fontSize: 13, color: '#92400e' }}>POS Monthly Summary</span>
-                <select value={monthlyMonth} onChange={e => setMonthlyMonth(e.target.value)} style={{ fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #d4d4d8' }}>
-                  {months.map(m => <option key={m} value={m}>{new Date(m + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</option>)}
-                </select>
                 <span style={{ fontSize: 12, color: '#71717a' }}>{entries.length} day(s) recorded</span>
               </div>
               <div className="dr-section">
@@ -1537,7 +1527,6 @@ export default function DailyReconcile() {
                     <th className="dr-amt">Bank (RM)</th>
                     <th className="dr-amt">System (RM)</th>
                     <th className="dr-amt">Difference</th>
-                    <th style={{ width: 32 }}></th>
                   </tr></thead>
                   <tbody>
                     {entries.map(([date, d], i) => {
@@ -1550,12 +1539,11 @@ export default function DailyReconcile() {
                           <td className="dr-amt">{fmtAmt(d.bank)}</td>
                           <td className="dr-amt">{fmtAmt(d.sys)}</td>
                           <td className="dr-amt" style={{ color: Math.abs(dayDiff) < 0.005 ? '#166534' : '#dc2626' }}>{Math.abs(dayDiff) < 0.005 ? '—' : (dayDiff > 0 ? '+' : '') + fmtAmt(dayDiff)}</td>
-                          <td style={{ textAlign: 'center' }}><button onClick={() => { const updated = { ...monthlyData }; delete updated[date]; setMonthlyData(updated); try { localStorage.setItem(LS_MONTHLY, JSON.stringify(updated)); } catch {} }} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: 13, padding: '0 4px' }} title="Delete this day">×</button></td>
                         </tr>
                       );
                     })}
                     {entries.length === 0 && (
-                      <tr><td colSpan={7} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No data for this month yet. Daily totals save automatically when you reconcile.</td></tr>
+                      <tr><td colSpan={6} style={{ textAlign: 'center', color: '#a1a1aa', padding: 24 }}>No data for this month yet. Daily totals save automatically when you reconcile.</td></tr>
                     )}
                     {entries.length > 0 && (<>
                       <tr className="dr-total">
@@ -1564,11 +1552,10 @@ export default function DailyReconcile() {
                         <td className="dr-amt">{fmtAmt(totalBank)}</td>
                         <td className="dr-amt">{fmtAmt(totalSys)}</td>
                         <td className="dr-amt" style={{ fontWeight: 700 }}>{isMatch ? '—' : (diff > 0 ? '+' : '') + fmtAmt(diff)}</td>
-                        <td></td>
                       </tr>
                       <tr className="dr-variance" style={{ background: isMatch ? '#f0fdf4' : '#fef2f2' }}>
                         <td colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '✅ Exact Match' : diff > 0 ? '⬆️ Over Received' : '⬇️ Short Received'}</td>
-                        <td className="dr-amt" colSpan={4} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
+                        <td className="dr-amt" colSpan={3} style={{ fontWeight: 700, color: isMatch ? '#166534' : '#dc2626', fontSize: 14 }}>{isMatch ? '—' : `RM ${fmtAmt(Math.abs(diff))}`}</td>
                       </tr>
                     </>)}
                   </tbody>
