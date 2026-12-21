@@ -973,7 +973,6 @@ export default function DailyReconcile() {
                 if (!recon2) return;
                 const allRows = [];
                 recon2.matched.forEach(m => allRows.push({ bankIdx: m.bankIdx, sysIdx: m.sysIdx, splitDocNo: m.splitDocNo, key: m.bankIdx != null ? 'm' + m.bankIdx : 'ms' + m.sysIdx }));
-                recon2.bankOnly.forEach(bi => allRows.push({ bankIdx: bi, key: 'b' + bi }));
                 recon2.sysOnly.forEach(si => allRows.push({ sysIdx: si, key: 's' + si }));
                 const tickedRows = allRows.filter(r => checked.has(r.key));
                 if (tickedRows.length === 0) { alert('No ticked entries to save'); return; }
