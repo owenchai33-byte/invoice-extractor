@@ -1,7 +1,8 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import CloudGate from './cloud/CloudGate.jsx'
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <CloudGate><App/></CloudGate>
-)
+// Entry point. Swap the browser's small localStorage (~5 MB cap) for the
+// IndexedDB-backed store BEFORE any app module loads, so every read and write in
+// the app (and the cloud sync) goes through it. See src/storage/bigStorage.js.
+import { installBigStorage } from './storage/bigStorage';
+
+installBigStorage()
+  .catch(() => ({ mode: 'native' }))
+  .then(() => import('./boot.jsx'));
