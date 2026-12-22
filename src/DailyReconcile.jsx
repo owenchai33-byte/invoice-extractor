@@ -1362,24 +1362,9 @@ export default function DailyReconcile() {
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
                     {voucherStartPos > 1 ? (
+                      <div style={{ paddingTop: (voucherStartPos - 1) * 190 + voucherExtraRows * 34 }}>
                       <table className="dr-v-table">
                         <tbody>
-                          <tr style={{ visibility: 'hidden' }}><td>
-                            <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
-                            <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
-                          </td></tr>
-                          {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
-                            <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
-                              <div className="dr-voucher">
-                                <div className="dr-v-box">
-                                  <div className="dr-v-row"></div>
-                                  <div className="dr-v-row"></div>
-                                  <div className="dr-v-row"></div>
-                                  <div className="dr-v-row"></div>
-                                </div>
-                              </div>
-                            </td></tr>
-                          ))}
                           {[...grouped.entries()].map(([name, entries], vi) => {
                             const hasSplits = entries.some(d => debtorSplits[d.key]);
                             const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
@@ -1430,6 +1415,7 @@ export default function DailyReconcile() {
                           })}
                         </tbody>
                       </table>
+                      </div>
                     ) : (
                     <table className="dr-v-table">
                       <thead><tr><td>
