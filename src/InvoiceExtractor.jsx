@@ -1489,9 +1489,10 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
       const invNoCell=gi===0?(cnn?inv.raw.invoice_no+'\n'+cnn:inv.raw.invoice_no):'';
       d.push([gi===0?idx+1:'',gi===0?inv.raw.invoice_date:'',invNoCell,gi===0?inv.raw.total_amount:'',gi===0&&cn?cn:'','',g.label,'']);
       d.push(['','','','','','',g.ctn+' CTN x RM'+g.rate.toFixed(2)+' =',g.ctn*g.rate]);
+    });
       d.push(['','','','','','','+ 0.4% =',inv.subsidy.p1]);
       d.push(['','','','','','','+ 0.2% =',inv.subsidy.p2]);
-    });});
+    });
     // Column footer: invoice total under AMOUNT (col D, index 3), CN sum under CN (col E, index 4).
     d.push(['','','TOTAL:',gT,totalCn||0,'','','']);
     d.push([]);
@@ -1683,7 +1684,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
             </tr></thead>
             <tbody>
               {invoices.map((inv,idx)=>{
-                const rc=Math.max(inv.groups.length*4,1);  // 4 rows per group: label + CTN + 0.4% + 0.2%
+                const rc=Math.max(inv.groups.length*2+2,1);  // 2 rows per group (label + CTN) + 2 shared rows (0.4% + 0.2%)
                 const cn=cnValues[inv.id]||0;
                 const displayNum=idx+1;
                 const rows=[];
@@ -1843,8 +1844,10 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                     <td style={T.subR}>{fmt(g.ctn*g.rate)}</td>
                   </tr>);
 
-                  // ROW 3 — + 0.4% (editable)
-                  rows.push(<tr key={inv.id+'-'+gi+'-p1'}>
+                });
+
+                // 0.4% and 0.2% — once per invoice, after all volume groups
+                rows.push(<tr key={inv.id+'-p1'}>
                     <td style={T.subL}>+ 0.4% =</td>
                     <td style={T.subR}>
                       <EditableAmount
@@ -1854,9 +1857,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                       />
                     </td>
                   </tr>);
-
-                  // ROW 4 — + 0.2% (editable)
-                  rows.push(<tr key={inv.id+'-'+gi+'-p2'}>
+                rows.push(<tr key={inv.id+'-p2'}>
                     <td style={T.subL}>+ 0.2% =</td>
                     <td style={T.subR}>
                       <EditableAmount
@@ -1866,7 +1867,6 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                       />
                     </td>
                   </tr>);
-                });
                 }
 
                 // PATCH 8 — issues banner row (replaces the old single-line warning)
