@@ -1999,13 +1999,13 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
             if (nums.length < 1) return null;
             const condensed = [];
             let prev = '';
-            let wasFull = true;
+            let hadSemi = false;
             for (const n of nums) {
-              if (!prev) { condensed.push({ t: n, semi: false }); prev = n; wasFull = true; }
+              if (!prev) { condensed.push({ t: n, semi: false }); prev = n; hadSemi = false; }
               else {
                 const prevLetters = prev.replace(/\d+$/, '');
                 const curLetters = n.replace(/\d+$/, '');
-                if (curLetters !== prevLetters) { condensed.push({ t: n, semi: false }); prev = n; wasFull = true; continue; }
+                if (curLetters !== prevLetters) { condensed.push({ t: n, semi: false }); prev = n; hadSemi = false; continue; }
                 const prevDigits = prev.slice(prevLetters.length);
                 const curDigits = n.slice(curLetters.length);
                 let diffPos = curDigits.length;
@@ -2013,9 +2013,10 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                   if (prevDigits[i] !== curDigits[i]) { diffPos = i; break; }
                 }
                 const startPos = Math.min(diffPos, Math.max(0, curDigits.length - 4));
-                condensed.push({ t: curDigits.slice(startPos), semi: wasFull });
+                const needSemi = !hadSemi && startPos < curDigits.length && prevDigits[startPos] !== curDigits[startPos];
+                if (needSemi) hadSemi = true;
+                condensed.push({ t: curDigits.slice(startPos), semi: needSemi });
                 prev = n;
-                wasFull = false;
               }
             }
             const parts = condensed.map((c, i) => {
