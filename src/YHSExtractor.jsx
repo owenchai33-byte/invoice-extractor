@@ -1089,13 +1089,13 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
             if (nums.length < 1) return null;
             const condensed = [];
             let prev = '';
-            let prevHidden = null;
+            let wasFull = true;
             for (const n of nums) {
-              if (!prev) { condensed.push({ t: n, brk: false }); prev = n; prevHidden = null; }
+              if (!prev) { condensed.push({ t: n, semi: false }); prev = n; wasFull = true; }
               else {
                 const prevLetters = prev.replace(/\d+$/, '');
                 const curLetters = n.replace(/\d+$/, '');
-                if (curLetters !== prevLetters) { condensed.push({ t: n, brk: true }); prev = n; prevHidden = null; continue; }
+                if (curLetters !== prevLetters) { condensed.push({ t: n, semi: false }); prev = n; wasFull = true; continue; }
                 const prevDigits = prev.slice(prevLetters.length);
                 const curDigits = n.slice(curLetters.length);
                 let diffPos = curDigits.length;
@@ -1103,16 +1103,15 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
                   if (prevDigits[i] !== curDigits[i]) { diffPos = i; break; }
                 }
                 const startPos = Math.min(diffPos, Math.max(0, curDigits.length - 4));
-                const hidden = curDigits.slice(0, startPos);
-                condensed.push({ t: curDigits.slice(startPos), brk: prevHidden !== null && hidden !== prevHidden });
+                condensed.push({ t: curDigits.slice(startPos), semi: wasFull });
                 prev = n;
-                prevHidden = hidden;
+                wasFull = false;
               }
             }
             const parts = condensed.map((c, i) => {
               if (i === 0) return c.t;
               const isLast = i === condensed.length - 1;
-              const sep = c.brk ? '; ' : isLast ? ' & ' : ', ';
+              const sep = c.semi ? '; ' : isLast ? ' & ' : ', ';
               return sep + c.t;
             });
             const text = parts.join('') + '.';
