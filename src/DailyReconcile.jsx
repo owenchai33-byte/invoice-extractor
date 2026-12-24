@@ -308,7 +308,7 @@ function cleanDebtorName(desc) {
     .replace(/\s*\b(Fund\s*Transfer|FundTransfer|CJK\s*pay(?:ment)?|CJKpay(?:ment)?)\s*$/i, '')
     .replace(/\s*(air\s*tin\s*payment|bayar(?:an)?|pembayaran|pindahan)\s*$/i, '')
     .replace(/(?<=[A-Za-z]{2})[A-Z]\d+\s*$/g, '')
-    .replace(/\s*Supplier\s*$/i, '')
+    .replace(/\s*(Supplier|Pay|Payer|Payee|Payment|Customer|Client|Account|Acc)\s*$/i, '')
     .replace(/CJK$/i, '')
     .replace(/[-\s]+$/g, '')
     .replace(/\s+/g, ' ')
@@ -316,12 +316,28 @@ function cleanDebtorName(desc) {
   if (name.length > 6) {
     const upper = name.toUpperCase();
     const half = Math.floor(upper.length / 2);
+    let trimmed = false;
     for (let len = half + 4; len >= 4; len--) {
       const tail = upper.slice(-len);
       const head = upper.slice(0, upper.length - len);
       if (head.endsWith(tail) || head.replace(/\s+/g, '').endsWith(tail.replace(/\s+/g, ''))) {
         name = name.slice(0, name.length - len).trim();
+        trimmed = true;
         break;
+      }
+    }
+    if (!trimmed) {
+      const words = name.split(/\s+/);
+      if (words.length >= 3) {
+        const first = words[0].toUpperCase();
+        if (first.length >= 3) {
+          for (let i = 1; i < words.length; i++) {
+            if (words[i].toUpperCase() === first) {
+              name = words.slice(0, i).join(' ');
+              break;
+            }
+          }
+        }
       }
     }
   }
