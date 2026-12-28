@@ -854,19 +854,20 @@ export default function DailyReconcile() {
 
                 <div className="dr-vouchers-print">
                   {voucherStartPos > 1 ? (
-                    <div>
-                    {Array.from({ length: voucherStartPos - 1 + voucherExtraRows }, (_, i) => (
-                      <div key={'spacer' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
-                        <div className="dr-v-box">
-                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                        </div>
-                      </div>
-                    ))}
                     <table className="dr-v-table">
                       <tbody>
+                        {Array.from({ length: Math.max(0, voucherStartPos - 1 + voucherExtraRows) }, (_, i) => (
+                          <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
+                            <div className="dr-voucher">
+                              <div className="dr-v-box">
+                                <div className="dr-v-row"><span className="dr-v-lbl">DATE:</span><span className="dr-v-fill">.</span></div>
+                                <div className="dr-v-row"><span className="dr-v-lbl">REF NO.:</span><span className="dr-v-fill">.</span></div>
+                                <div className="dr-v-row"><span className="dr-v-lbl">RECEIVED FROM:</span><span className="dr-v-fill">.</span></div>
+                                <div className="dr-v-row"><span className="dr-v-lbl">INVOICE NO.:</span><span className="dr-v-fill">.</span></div>
+                              </div>
+                            </div>
+                          </td></tr>
+                        ))}
                         {[...grouped.entries()].map(([name, entries], vi) => {
                           const hasSplits = entries.some(d => debtorSplits[d.key]);
                           const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
@@ -917,7 +918,6 @@ export default function DailyReconcile() {
                         })}
                       </tbody>
                     </table>
-                    </div>
                   ) : (
                   <table className="dr-v-table">
                     <thead><tr><td>
@@ -1377,19 +1377,20 @@ export default function DailyReconcile() {
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
                     {voucherStartPos > 1 ? (
-                      <div>
-                      {Array.from({ length: voucherStartPos - 1 + voucherExtraRows }, (_, i) => (
-                        <div key={'spacer' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
-                          <div className="dr-v-box">
-                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
-                          </div>
-                        </div>
-                      ))}
                       <table className="dr-v-table">
                         <tbody>
+                          {Array.from({ length: Math.max(0, voucherStartPos - 1 + voucherExtraRows) }, (_, i) => (
+                            <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
+                              <div className="dr-voucher">
+                                <div className="dr-v-box">
+                                  <div className="dr-v-row"><span className="dr-v-lbl">DATE:</span><span className="dr-v-fill">.</span></div>
+                                  <div className="dr-v-row"><span className="dr-v-lbl">REF NO.:</span><span className="dr-v-fill">.</span></div>
+                                  <div className="dr-v-row"><span className="dr-v-lbl">RECEIVED FROM:</span><span className="dr-v-fill">.</span></div>
+                                  <div className="dr-v-row"><span className="dr-v-lbl">INVOICE NO.:</span><span className="dr-v-fill">.</span></div>
+                                </div>
+                              </div>
+                            </td></tr>
+                          ))}
                           {[...grouped.entries()].map(([name, entries], vi) => {
                             const hasSplits = entries.some(d => debtorSplits[d.key]);
                             const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
@@ -1440,7 +1441,6 @@ export default function DailyReconcile() {
                           })}
                         </tbody>
                       </table>
-                      </div>
                     ) : (
                     <table className="dr-v-table">
                       <thead><tr><td>
