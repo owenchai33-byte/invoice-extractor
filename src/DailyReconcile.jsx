@@ -867,7 +867,7 @@ export default function DailyReconcile() {
 
                 <div className="dr-vouchers-print">
                   {voucherStartPos > 1 ? (
-                    <div style={{ paddingTop: (voucherStartPos - 1) * 190 + voucherExtraRows * 34 }}>
+                    <div style={{ paddingTop: (voucherStartPos - 1) * 175 + voucherExtraRows * 34 }}>
                     <table className="dr-v-table">
                       <tbody>
                         {[...grouped.entries()].map(([name, entries], vi) => {
@@ -1380,7 +1380,7 @@ export default function DailyReconcile() {
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
                     {voucherStartPos > 1 ? (
-                      <div style={{ paddingTop: (voucherStartPos - 1) * 190 + voucherExtraRows * 34 }}>
+                      <div style={{ paddingTop: (voucherStartPos - 1) * 175 + voucherExtraRows * 34 }}>
                       <table className="dr-v-table">
                         <tbody>
                           {[...grouped.entries()].map(([name, entries], vi) => {
