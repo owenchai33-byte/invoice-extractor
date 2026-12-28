@@ -854,7 +854,17 @@ export default function DailyReconcile() {
 
                 <div className="dr-vouchers-print">
                   {voucherStartPos > 1 ? (
-                    <div style={{ paddingTop: (voucherStartPos - 1) * 175 + voucherExtraRows * 34 }}>
+                    <div>
+                    {Array.from({ length: voucherStartPos - 1 + voucherExtraRows }, (_, i) => (
+                      <div key={'spacer' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
+                        <div className="dr-v-box">
+                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                          <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                        </div>
+                      </div>
+                    ))}
                     <table className="dr-v-table">
                       <tbody>
                         {[...grouped.entries()].map(([name, entries], vi) => {
@@ -1367,7 +1377,17 @@ export default function DailyReconcile() {
                   {/* Debtor vouchers print area */}
                   <div className="dr-vouchers-print">
                     {voucherStartPos > 1 ? (
-                      <div style={{ paddingTop: (voucherStartPos - 1) * 175 + voucherExtraRows * 34 }}>
+                      <div>
+                      {Array.from({ length: voucherStartPos - 1 + voucherExtraRows }, (_, i) => (
+                        <div key={'spacer' + i} className="dr-voucher" style={{ visibility: 'hidden' }}>
+                          <div className="dr-v-box">
+                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                            <div className="dr-v-row"><span className="dr-v-lbl">.</span></div>
+                          </div>
+                        </div>
+                      ))}
                       <table className="dr-v-table">
                         <tbody>
                           {[...grouped.entries()].map(([name, entries], vi) => {
