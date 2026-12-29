@@ -897,12 +897,39 @@ export default function DailyReconcile() {
                           <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                           <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                         </td></tr>
+                        {Array.from({ length: Math.max(0, voucherStartPos - 1 + voucherExtraRows) }, (_, i) => (
+                          <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
+                            <div className="dr-voucher">
+                              <div className="dr-v-box">
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">DATE:</span>
+                                  <span className="dr-v-fill" style={{ fontWeight: 700 }}>.</span>
+                                  <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                  <span className="dr-v-or-prefix">OR-</span><span className="dr-v-or-fill"></span>
+                                </div>
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">REF NO.:</span>
+                                  <span className="dr-v-fill">.</span>
+                                  <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                  <span className="dr-v-fill dr-v-amt-val">.</span>
+                                </div>
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>.</span>
+                                </div>
+                                <div className="dr-v-row">
+                                  <span className="dr-v-lbl">INVOICE NO.:</span>
+                                  <span className="dr-v-fill" style={{ flex: 1 }}>.</span>
+                                </div>
+                              </div>
+                            </div>
+                          </td></tr>
+                        ))}
                         {[...grouped.entries()].map(([name, entries], vi) => {
-                          const isHidden = vi < voucherStartPos - 1 + voucherExtraRows;
                           const hasSplits = entries.some(d => debtorSplits[d.key]);
                           const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
                           return (
-                          <tr key={vi} style={isHidden ? { visibility: 'hidden' } : undefined}><td>
+                          <tr key={vi}><td>
                             <div className="dr-voucher">
                               <div className="dr-v-box">
                                 <div className="dr-v-row">
@@ -1426,12 +1453,39 @@ export default function DailyReconcile() {
                             <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                             <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                           </td></tr>
+                          {Array.from({ length: Math.max(0, voucherStartPos - 1 + voucherExtraRows) }, (_, i) => (
+                            <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
+                              <div className="dr-voucher">
+                                <div className="dr-v-box">
+                                  <div className="dr-v-row">
+                                    <span className="dr-v-lbl">DATE:</span>
+                                    <span className="dr-v-fill" style={{ fontWeight: 700 }}>.</span>
+                                    <span className="dr-v-lbl" style={{ marginLeft: 'auto' }}>VOUCHER NO.:</span>
+                                    <span className="dr-v-or-prefix">OR-</span><span className="dr-v-or-fill"></span>
+                                  </div>
+                                  <div className="dr-v-row">
+                                    <span className="dr-v-lbl">REF NO.:</span>
+                                    <span className="dr-v-fill">.</span>
+                                    <span className="dr-v-lbl dr-v-amt-lbl" style={{ marginLeft: 'auto' }}>AMOUNT: RM</span>
+                                    <span className="dr-v-fill dr-v-amt-val">.</span>
+                                  </div>
+                                  <div className="dr-v-row">
+                                    <span className="dr-v-lbl">RECEIVED FROM:</span>
+                                    <span className="dr-v-fill" style={{ flex: 1, fontWeight: 700 }}>.</span>
+                                  </div>
+                                  <div className="dr-v-row">
+                                    <span className="dr-v-lbl">INVOICE NO.:</span>
+                                    <span className="dr-v-fill" style={{ flex: 1 }}>.</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td></tr>
+                          ))}
                           {[...grouped.entries()].map(([name, entries], vi) => {
-                            const isHidden = vi < voucherStartPos - 1 + voucherExtraRows;
                             const hasSplits = entries.some(d => debtorSplits[d.key]);
                             const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
                             return (
-                            <tr key={vi} style={isHidden ? { visibility: 'hidden' } : undefined}><td>
+                            <tr key={vi}><td>
                               <div className="dr-voucher">
                                 <div className="dr-v-box">
                                   <div className="dr-v-row">
