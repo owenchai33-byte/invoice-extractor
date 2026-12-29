@@ -899,7 +899,7 @@ export default function DailyReconcile() {
                           <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                           <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                         </td></tr>
-                        {Array.from({ length: Math.max(0, voucherStartPos - 1 + voucherExtraRows) }, (_, i) => (
+                        {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
                           <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
                             <div className="dr-voucher">
                               <div className="dr-v-box">
@@ -927,6 +927,7 @@ export default function DailyReconcile() {
                             </div>
                           </td></tr>
                         ))}
+                        {voucherExtraRows !== 0 && <tr style={{ visibility: 'hidden' }}><td style={{ height: voucherExtraRows * 34 }}></td></tr>}
                         {[...grouped.entries()].map(([name, entries], vi) => {
                           const hasSplits = entries.some(d => debtorSplits[d.key]);
                           const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
@@ -1457,7 +1458,7 @@ export default function DailyReconcile() {
                             <div className="dr-v-title">CHAI JEE KIONG TRADING SDN BHD</div>
                             <div className="dr-v-subtitle">HQ BANK TRANSFER RECEIPT VOUCHER</div>
                           </td></tr>
-                          {Array.from({ length: Math.max(0, voucherStartPos - 1 + voucherExtraRows) }, (_, i) => (
+                          {Array.from({ length: voucherStartPos - 1 }, (_, i) => (
                             <tr key={'skip' + i} style={{ visibility: 'hidden' }}><td>
                               <div className="dr-voucher">
                                 <div className="dr-v-box">
@@ -1485,6 +1486,7 @@ export default function DailyReconcile() {
                               </div>
                             </td></tr>
                           ))}
+                          {voucherExtraRows !== 0 && <tr style={{ visibility: 'hidden' }}><td style={{ height: voucherExtraRows * 34 }}></td></tr>}
                           {[...grouped.entries()].map(([name, entries], vi) => {
                             const hasSplits = entries.some(d => debtorSplits[d.key]);
                             const splitRows = hasSplits ? (entries.flatMap(d => debtorSplits[d.key] || [])) : [];
