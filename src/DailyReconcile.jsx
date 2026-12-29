@@ -365,6 +365,8 @@ export default function DailyReconcile() {
   const [draggingSys, setDraggingSys] = useState(false);
   const [debtorChecked, setDebtorChecked] = useState(() => new Set());
   const [debtorSplits, setDebtorSplits] = useState(() => { try { return JSON.parse(localStorage.getItem('dr_debtor_splits_v1')) || {}; } catch { return {}; } });
+  const [debtorMerges, setDebtorMerges] = useState(() => { try { return JSON.parse(localStorage.getItem('dr_debtor_merges_v1')) || {}; } catch { return {}; } });
+  const [mergingFrom, setMergingFrom] = useState(null);
   const [debtorOnly, setDebtorOnly] = useState(false);
   const [debtorPrintMode, setDebtorPrintMode] = useState(false);
   const [voucherStartPos, setVoucherStartPos] = useState(1);
@@ -406,6 +408,9 @@ export default function DailyReconcile() {
   useEffect(() => {
     try { localStorage.setItem('dr_debtor_splits_v1', JSON.stringify(debtorSplits)); } catch {}
   }, [debtorSplits]);
+  useEffect(() => {
+    try { localStorage.setItem('dr_debtor_merges_v1', JSON.stringify(debtorMerges)); } catch {}
+  }, [debtorMerges]);
 
   useEffect(() => {
     try { localStorage.setItem('dr_auto_match', String(autoMatchOn)); } catch {}
@@ -746,16 +751,35 @@ export default function DailyReconcile() {
               const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
               const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
+              const getMergeRoot = (key) => { let k = key; const seen = new Set(); while (debtorMerges[k] && debtorMerges[k] !== k && !seen.has(k)) { seen.add(k); k = debtorMerges[k]; } return k; };
               const grouped = new Map();
               tickedDebtors.forEach(d => {
-                const name = cleanDebtorName(d.bank.description);
-                if (!grouped.has(name)) grouped.set(name, []);
-                grouped.get(name).push(d);
+                const root = getMergeRoot(d.key);
+                const groupKey = root !== d.key ? root : cleanDebtorName(d.bank.description);
+                if (!grouped.has(groupKey)) grouped.set(groupKey, []);
+                grouped.get(groupKey).push(d);
               });
+              const mergeWith = (targetKey) => {
+                if (!mergingFrom || mergingFrom === targetKey) { setMergingFrom(null); return; }
+                const fromRoot = getMergeRoot(mergingFrom);
+                const toRoot = getMergeRoot(targetKey);
+                const finalRoot = toRoot !== targetKey ? toRoot : targetKey;
+                setDebtorMerges(prev => ({ ...prev, [mergingFrom]: finalRoot, [fromRoot]: finalRoot }));
+                setMergingFrom(null);
+              };
+              const unmerge = (key) => {
+                setDebtorMerges(prev => {
+                  const next = { ...prev };
+                  delete next[key];
+                  const orphans = Object.keys(next).filter(k => next[k] === key);
+                  if (orphans.length === 1) delete next[orphans[0]];
+                  return next;
+                });
+              };
               return (<>
                 <div className="dr-section">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <div style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600 }}>Debtor Payments — {debtorTickedCount}/{debtorRows.length} selected for voucher</div>
+                    <div style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600 }}>Debtor Payments — {debtorTickedCount}/{debtorRows.length} selected for voucher{mergingFrom && <span style={{ marginLeft: 8, color: '#ea580c', fontWeight: 600 }}>— Click a row to merge with</span>}</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     </div>
                   </div>
@@ -800,17 +824,30 @@ export default function DailyReconcile() {
                             return next;
                           });
                         };
+                        const isMerged = !!debtorMerges[d.key];
+                        const mergeRoot = getMergeRoot(d.key);
+                        const isMergeTarget = mergingFrom && mergingFrom !== d.key;
                         return (
                           <React.Fragment key={d.key}>
-                          <tr className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
+                          <tr className={isTicked ? 'dr-checked' : ''} style={{ background: mergingFrom === d.key ? '#fff7ed' : isMergeTarget ? '#fffbeb' : isTicked ? '#f5f3ff' : undefined, cursor: isMergeTarget ? 'pointer' : undefined }} onClick={isMergeTarget ? () => mergeWith(d.key) : undefined}>
                             <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleDebtor(d.key)} /></td>
                             <td className="dr-count-col">{j + 1}</td>
-                            <td className="dr-name" title={d.bank.description}>{cleanDebtorName(d.bank.description)}<div className="dr-tip">{d.bank.description}</div></td>
+                            <td className="dr-name" title={d.bank.description}>
+                              {cleanDebtorName(d.bank.description)}
+                              {isMerged && <span style={{ marginLeft: 4, fontSize: 9, color: '#ea580c', fontWeight: 600 }}>⤴ merged</span>}
+                              {isMergeTarget && <span style={{ marginLeft: 4, fontSize: 9, color: '#ea580c', fontWeight: 600 }}>← click to merge here</span>}
+                              <div className="dr-tip">{d.bank.description}</div>
+                            </td>
                             <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.bank.date}</td>
                             <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{extractRef(d.bank.description)}</td>
                             <td className="dr-amt">
                               {fmtAmt(d.bank.credit)}
                               <button className="noP" onClick={toggleSplit} style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #7c3aed', background: hasSplit ? '#7c3aed' : '#fff', color: hasSplit ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 600 }}>{hasSplit ? 'Unsplit' : 'Split'}</button>
+                              {isMerged ? (
+                                <button className="noP" onClick={(e) => { e.stopPropagation(); unmerge(d.key); }} style={{ marginLeft: 4, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #ea580c', background: '#ea580c', color: '#fff', cursor: 'pointer', fontWeight: 600 }}>Unmerge</button>
+                              ) : (
+                                <button className="noP" onClick={(e) => { e.stopPropagation(); setMergingFrom(mergingFrom === d.key ? null : d.key); }} style={{ marginLeft: 4, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #ea580c', background: mergingFrom === d.key ? '#ea580c' : '#fff', color: mergingFrom === d.key ? '#fff' : '#ea580c', cursor: 'pointer', fontWeight: 600 }}>{mergingFrom === d.key ? 'Cancel' : 'Merge'}</button>
+                              )}
                             </td>
                           </tr>
                           {hasSplit && splits.map((sp, si) => (
@@ -1252,11 +1289,13 @@ export default function DailyReconcile() {
               const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
               const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
+              const getMergeRoot2 = (key) => { let k = key; const seen = new Set(); while (debtorMerges[k] && debtorMerges[k] !== k && !seen.has(k)) { seen.add(k); k = debtorMerges[k]; } return k; };
               const grouped = new Map();
               tickedDebtors.forEach(d => {
-                const name = cleanDebtorName(d.bank.description);
-                if (!grouped.has(name)) grouped.set(name, []);
-                grouped.get(name).push(d);
+                const root = getMergeRoot2(d.key);
+                const groupKey = root !== d.key ? root : cleanDebtorName(d.bank.description);
+                if (!grouped.has(groupKey)) grouped.set(groupKey, []);
+                grouped.get(groupKey).push(d);
               });
               return (
                 <>
@@ -1311,17 +1350,28 @@ export default function DailyReconcile() {
                           };
                           return (
                             <React.Fragment key={d.key}>
-                            <tr className={isTicked ? 'dr-checked' : ''} style={{ background: isTicked ? '#f5f3ff' : undefined }}>
+                            {(() => { const isMerged2 = !!debtorMerges[d.key]; const isMergeTarget2 = mergingFrom && mergingFrom !== d.key; return (
+                            <tr className={isTicked ? 'dr-checked' : ''} style={{ background: mergingFrom === d.key ? '#fff7ed' : isMergeTarget2 ? '#fffbeb' : isTicked ? '#f5f3ff' : undefined, cursor: isMergeTarget2 ? 'pointer' : undefined }} onClick={isMergeTarget2 ? () => { const fromRoot = getMergeRoot2(mergingFrom); const toRoot = getMergeRoot2(d.key); const finalRoot = toRoot !== d.key ? toRoot : d.key; setDebtorMerges(prev => ({ ...prev, [mergingFrom]: finalRoot, [fromRoot]: finalRoot })); setMergingFrom(null); } : undefined}>
                               <td><input type="checkbox" className="dr-check" checked={isTicked} onChange={() => toggleDebtor(d.key)} /></td>
                               <td className="dr-count-col">{j + 1}</td>
-                              <td className="dr-name" title={d.bank.description}>{cleanDebtorName(d.bank.description)}<div className="dr-tip">{d.bank.description}</div></td>
+                              <td className="dr-name" title={d.bank.description}>
+                                {cleanDebtorName(d.bank.description)}
+                                {isMerged2 && <span style={{ marginLeft: 4, fontSize: 9, color: '#ea580c', fontWeight: 600 }}>⤴ merged</span>}
+                                {isMergeTarget2 && <span style={{ marginLeft: 4, fontSize: 9, color: '#ea580c', fontWeight: 600 }}>← click to merge here</span>}
+                                <div className="dr-tip">{d.bank.description}</div>
+                              </td>
                               <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{d.bank.date}</td>
                               <td style={{ fontSize: 11, color: '#71717a', whiteSpace: 'nowrap' }}>{extractRef(d.bank.description)}</td>
                               <td className="dr-amt">
                                 {fmtAmt(d.bank.credit)}
                                 <button className="noP" onClick={toggleSplit} style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #7c3aed', background: hasSplit ? '#7c3aed' : '#fff', color: hasSplit ? '#fff' : '#7c3aed', cursor: 'pointer', fontWeight: 600 }}>{hasSplit ? 'Unsplit' : 'Split'}</button>
+                                {isMerged2 ? (
+                                  <button className="noP" onClick={(e) => { e.stopPropagation(); const next = { ...debtorMerges }; delete next[d.key]; const orphans = Object.keys(next).filter(k => next[k] === d.key); if (orphans.length === 1) delete next[orphans[0]]; setDebtorMerges(next); }} style={{ marginLeft: 4, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #ea580c', background: '#ea580c', color: '#fff', cursor: 'pointer', fontWeight: 600 }}>Unmerge</button>
+                                ) : (
+                                  <button className="noP" onClick={(e) => { e.stopPropagation(); setMergingFrom(mergingFrom === d.key ? null : d.key); }} style={{ marginLeft: 4, fontSize: 10, padding: '1px 6px', borderRadius: 4, border: '1px solid #ea580c', background: mergingFrom === d.key ? '#ea580c' : '#fff', color: mergingFrom === d.key ? '#fff' : '#ea580c', cursor: 'pointer', fontWeight: 600 }}>{mergingFrom === d.key ? 'Cancel' : 'Merge'}</button>
+                                )}
                               </td>
-                            </tr>
+                            </tr>); })()}
                             {hasSplit && splits.map((sp, si) => (
                               <tr key={d.key + '_s' + si} className="noP" style={{ background: '#faf5ff' }}>
                                 <td colSpan={3}></td>
