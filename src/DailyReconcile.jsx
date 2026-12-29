@@ -752,10 +752,12 @@ export default function DailyReconcile() {
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
               const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
               const getMergeRoot = (key) => { let k = key; const seen = new Set(); while (debtorMerges[k] && debtorMerges[k] !== k && !seen.has(k)) { seen.add(k); k = debtorMerges[k]; } return k; };
+              const mergeTargets = new Set(Object.values(debtorMerges));
               const grouped = new Map();
               tickedDebtors.forEach(d => {
                 const root = getMergeRoot(d.key);
-                const groupKey = root !== d.key ? root : cleanDebtorName(d.bank.description);
+                const inMerge = debtorMerges[d.key] || mergeTargets.has(d.key);
+                const groupKey = inMerge ? root : cleanDebtorName(d.bank.description);
                 if (!grouped.has(groupKey)) grouped.set(groupKey, []);
                 grouped.get(groupKey).push(d);
               });
@@ -1317,10 +1319,12 @@ export default function DailyReconcile() {
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
               const tickedDebtors = debtorRows.filter(d => debtorChecked.has(d.key));
               const getMergeRoot2 = (key) => { let k = key; const seen = new Set(); while (debtorMerges[k] && debtorMerges[k] !== k && !seen.has(k)) { seen.add(k); k = debtorMerges[k]; } return k; };
+              const mergeTargets2 = new Set(Object.values(debtorMerges));
               const grouped = new Map();
               tickedDebtors.forEach(d => {
                 const root = getMergeRoot2(d.key);
-                const groupKey = root !== d.key ? root : cleanDebtorName(d.bank.description);
+                const inMerge = debtorMerges[d.key] || mergeTargets2.has(d.key);
+                const groupKey = inMerge ? root : cleanDebtorName(d.bank.description);
                 if (!grouped.has(groupKey)) grouped.set(groupKey, []);
                 grouped.get(groupKey).push(d);
               });
