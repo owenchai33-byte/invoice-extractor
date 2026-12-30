@@ -2008,27 +2008,29 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
             if (nums.length < 1) return null;
             const condensed = [];
             let prev = '';
+            let prevPrefix = '';
             for (const n of nums) {
-              if (!prev) { condensed.push(n); prev = n; }
+              const curPrefix = n.replace(/\d+$/, '');
+              if (!prev) { condensed.push({ t: n, newPrefix: false }); }
+              else if (curPrefix !== prevPrefix) { condensed.push({ t: n, newPrefix: true }); }
               else {
-                const prevLetters = prev.replace(/\d+$/, '');
-                const curLetters = n.replace(/\d+$/, '');
-                if (curLetters !== prevLetters) { condensed.push(n); prev = n; continue; }
-                const prevDigits = prev.slice(prevLetters.length);
-                const curDigits = n.slice(curLetters.length);
+                const prevDigits = prev.slice(prevPrefix.length);
+                const curDigits = n.slice(curPrefix.length);
                 let diffPos = curDigits.length;
                 for (let i = 0; i < curDigits.length; i++) {
                   if (prevDigits[i] !== curDigits[i]) { diffPos = i; break; }
                 }
                 const startPos = Math.min(diffPos, Math.max(0, curDigits.length - 4));
-                condensed.push(curDigits.slice(startPos));
-                prev = n;
+                condensed.push({ t: curDigits.slice(startPos), newPrefix: false });
               }
+              prev = n;
+              prevPrefix = curPrefix;
             }
-            const parts = condensed.map((t, i) => {
-              if (i === 0) return t;
+            const parts = condensed.map((c, i) => {
+              if (i === 0) return c.t;
               const isLast = i === condensed.length - 1;
-              return (isLast ? ' & ' : ', ') + t;
+              const sep = c.newPrefix ? '; ' : isLast ? ' & ' : ', ';
+              return sep + c.t;
             });
             const text = parts.join('') + '.';
             return (
