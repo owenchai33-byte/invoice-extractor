@@ -303,11 +303,12 @@ function cleanDebtorName(desc) {
     .replace(/^TSFR FUND.+?(CR|DR)[-\s]*/i, '')
     .replace(/^SBQR\s+REF\s*/i, '')
     .replace(/^DEP-\S+[-\s]*/i, '')
-    .replace(/^IMEPS\S*\s*/i, '')
+    .replace(/^IMEPS\d+\s*/i, '')
     .replace(/^X{3,}\d+\s*/i, '')
     .replace(/^\d{4,}\s*/i, '')
     .replace(/NO:\S+\s*/g, '')
     .replace(/CHAI\s*JEE\s*KIONG.*/i, '')
+    .replace(/\s+HSB\/\S+.*/i, '')
     .replace(/\s+(AMBGIRO|MBBOTC|MBBPLS|HSB)\b.*/i, '')
     .replace(/\s+\d{6,}[A-Z]\d+.*$/i, '')
     .replace(/\s+[A-Z]\d{3,}[A-Z]+\d+.*$/i, '')
@@ -337,8 +338,11 @@ function cleanDebtorName(desc) {
     const words = name.split(/\s+/);
     if (words.length >= 2) {
       let cut = words.length;
+      let parenDepth = 0;
       for (let i = 0; i < words.length; i++) {
         const w = words[i];
+        if (w.includes('(')) parenDepth++;
+        if (parenDepth > 0) { if (w.includes(')')) parenDepth--; continue; }
         if (/^[A-Z][A-Z.'/()\w-]*$/.test(w) && !/\d{4,}/.test(w)) continue;
         if (/^[&()+]$/.test(w) || /^\d{1,3}$/.test(w)) continue;
         cut = i;
