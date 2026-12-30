@@ -123,6 +123,8 @@ function shortName(desc) {
 async function parseSystemReport(arrayBuffer) {
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
   const entries = [];
+  let inDuitNow = false;
+  let isMixedReport = false;
 
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
@@ -143,6 +145,17 @@ async function parseSystemReport(arrayBuffer) {
 
     for (const [, rowItems] of rows) {
       const sorted = rowItems.sort((a, b) => a.transform[4] - b.transform[4]);
+      const rowText = sorted.map(i => i.str.trim()).join(' ');
+
+      const sectionMatch = rowText.match(/Credit Card Type:\s*(\S+)/i);
+      if (sectionMatch) {
+        isMixedReport = true;
+        inDuitNow = /DUITNOW/i.test(sectionMatch[1]);
+        continue;
+      }
+
+      if (isMixedReport && !inDuitNow) continue;
+
       const left = sorted.filter(i => i.transform[4] < 290);
       const right = sorted.filter(i => i.transform[4] >= 290);
 
