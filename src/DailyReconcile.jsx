@@ -147,10 +147,15 @@ async function parseSystemReport(arrayBuffer) {
       const sorted = rowItems.sort((a, b) => a.transform[4] - b.transform[4]);
       const rowText = sorted.map(i => i.str.trim()).join(' ');
 
-      const sectionMatch = rowText.match(/Credit Card Type:\s*(\S+)/i);
+      const sectionMatch = rowText.match(/Credit Card Type[:\s]*(\S+)/i);
       if (sectionMatch) {
         isMixedReport = true;
         inDuitNow = /DUITNOW/i.test(sectionMatch[1]);
+        continue;
+      }
+      if (/^(CARDPAY|DUITNOW|MYKASIH|SARAWAKPAY)[\s_]/i.test(rowText)) {
+        isMixedReport = true;
+        inDuitNow = /^DUITNOW/i.test(rowText);
         continue;
       }
 
