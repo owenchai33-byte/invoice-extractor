@@ -532,7 +532,6 @@ export default function DailyReconcile() {
         const r = reconcile(credits, all);
         const keys = new Set();
         r.matched.forEach(m => keys.add('m' + m.bankIdx));
-        r.bankOnly.forEach(bi => keys.add('b' + bi));
         r.sysOnly.forEach(si => keys.add('s' + si));
         setChecked(keys);
         try { localStorage.setItem(LS_STATE, JSON.stringify({ checked: [...keys], filter: 'all' })); } catch {}
