@@ -269,11 +269,12 @@ function buildDebtorRows(debtorList) {
         { v: e.amount, s: { numFmt: '#,##0.00;-#,##0.00', font: { sz: 10 }, alignment: { horizontal: 'right' } } },
       ]);
     }
-    rows.push([
-      null, null,
-      { v: d.total, s: { numFmt: '#,##0.00;-#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
-    ]);
-    if (i < debtorList.length - 1) rows.push([null, null, null]);
+    if (d.outstandingEntries.length > 1) {
+      rows.push([
+        null, null,
+        { v: d.total, s: { numFmt: '#,##0.00;-#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
+      ]);
+    }
   }
   return { rows, nameIndices };
 }
