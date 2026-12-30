@@ -198,6 +198,16 @@ export default function App() {
   });
   const [time, setTime] = useState(() => new Date());
   const [pinUnlocked, setPinUnlocked] = useState(false);
+  const [tabOrder, setTabOrder] = useState(() => { try { return JSON.parse(localStorage.getItem('sabrina_tab_order')) || {}; } catch { return {}; } });
+  const [dragTab, setDragTab] = useState(null);
+  const getOrderedTabs = (sec) => {
+    const order = tabOrder[sec.id];
+    if (!order) return sec.tabs;
+    const byId = Object.fromEntries(sec.tabs.map(t => [t.id, t]));
+    const ordered = order.filter(id => byId[id]).map(id => byId[id]);
+    sec.tabs.forEach(t => { if (!order.includes(t.id)) ordered.push(t); });
+    return ordered;
+  };
 
   useState(() => { try { localStorage.removeItem('cjk_stat_recon'); } catch {} });
 
@@ -207,6 +217,7 @@ export default function App() {
     document.title = 'Sabrina OS';
   }, [active]);
 
+  useEffect(() => { try { localStorage.setItem('sabrina_tab_order', JSON.stringify(tabOrder)); } catch {} }, [tabOrder]);
   useEffect(() => {
     const id = setInterval(() => setTime(new Date()), 60_000);
     return () => clearInterval(id);
@@ -554,25 +565,41 @@ export default function App() {
               overflowX: isMobile ? 'auto' : 'visible',
               WebkitOverflowScrolling: 'touch',
             }}>
-              {sec.tabs.map(t => {
+              {getOrderedTabs(sec).map(t => {
                 const isActive = active === t.id;
                 return (
                   <button
                     key={t.id}
+                    draggable
+                    onDragStart={() => setDragTab(t.id)}
+                    onDragOver={e => e.preventDefault()}
+                    onDrop={() => {
+                      if (!dragTab || dragTab === t.id) return;
+                      const ordered = getOrderedTabs(sec).map(x => x.id);
+                      const from = ordered.indexOf(dragTab);
+                      const to = ordered.indexOf(t.id);
+                      if (from < 0 || to < 0) return;
+                      ordered.splice(from, 1);
+                      ordered.splice(to, 0, dragTab);
+                      setTabOrder(prev => ({ ...prev, [sec.id]: ordered }));
+                      setDragTab(null);
+                    }}
+                    onDragEnd={() => setDragTab(null)}
                     onClick={() => setActive(t.id)}
                     style={{
                       position: 'relative',
                       background: 'transparent',
-                      border: 'none',
+                      border: dragTab === t.id ? '1px dashed #a3a3a3' : 'none',
                       padding: '4px 12px',
                       borderRadius: 5,
                       fontSize: 12.5,
                       fontWeight: isActive ? 600 : 500,
                       fontFamily: 'inherit',
                       color: isActive ? '#0a0a0a' : '#737373',
-                      cursor: 'pointer',
+                      cursor: 'grab',
                       flexShrink: 0,
                       whiteSpace: 'nowrap',
+                      opacity: dragTab === t.id ? 0.4 : 1,
                       transition: 'all 160ms cubic-bezier(0.4, 0, 0.2, 1)',
                     }}
                     onMouseEnter={e => { if (!isActive) e.currentTarget.style.color = '#0a0a0a'; }}
