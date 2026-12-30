@@ -170,7 +170,8 @@ async function parseSystemReport(arrayBuffer) {
         const joined = texts.join(' ');
         if (/Payment Date|Document Number|Final Total|Credit Card|Count|Total:|End of Report|DuitNow Reconciliation|Page \d/i.test(joined)) continue;
 
-        const dateStr = texts.find(t => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t));
+        const dateMatch = texts.find(t => /^\d{1,2}\/\d{1,2}\/\d{4}/.test(t));
+        const dateStr = dateMatch ? dateMatch.match(/^(\d{1,2}\/\d{1,2}\/\d{4})/)[1] : null;
         const docNo = texts.find(t => /^T\d{2}-\d{6}$/.test(t));
         const amtStr = texts.find(t => /^[\d,]+\.\d{2}$/.test(t));
 
