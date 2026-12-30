@@ -209,26 +209,24 @@ function generateExcel(debtors, stmtDate) {
     hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'),
   ]);
 
-  let li = 0, ri = 0;
-  let lRows = buildDebtorRows(left), rRows = buildDebtorRows(right);
+  const { rows: lRows, nameIndices: lNames } = buildDebtorRows(left);
+  const { rows: rRows, nameIndices: rNames } = buildDebtorRows(right);
   const maxLen = Math.max(lRows.length, rRows.length);
 
   for (let i = 0; i < maxLen; i++) {
     const lr = lRows[i] || [null, null, null];
     const rr = rRows[i] || [null, null, null];
-    rows.push([...lr, null, ...rr]);
+    rows.push([lr[0] || null, lr[1] || null, lr[2] || null, null, rr[0] || null, rr[1] || null, rr[2] || null]);
   }
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
 
   ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
 
-  const debtorNameRowsLeft = findDebtorNameRows(lRows);
-  const debtorNameRowsRight = findDebtorNameRows(rRows);
-  for (const r of debtorNameRowsLeft) {
+  for (const r of lNames) {
     ws['!merges'].push({ s: { r: r + 2, c: 0 }, e: { r: r + 2, c: 2 } });
   }
-  for (const r of debtorNameRowsRight) {
+  for (const r of rNames) {
     ws['!merges'].push({ s: { r: r + 2, c: 4 }, e: { r: r + 2, c: 6 } });
   }
 
@@ -252,10 +250,12 @@ function borderAll() {
 
 function buildDebtorRows(debtorList) {
   const rows = [];
+  const nameIndices = [];
   for (let i = 0; i < debtorList.length; i++) {
     const d = debtorList[i];
+    nameIndices.push(rows.length);
     rows.push([
-      { v: d.name, s: { font: { bold: true, sz: 10 } } }, null, null, '__DEBTOR_NAME__'
+      { v: d.name, s: { font: { bold: true, sz: 10 } } }, null, null,
     ]);
     for (const e of d.outstandingEntries) {
       const dateParts = e.date.match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -275,14 +275,7 @@ function buildDebtorRows(debtorList) {
     ]);
     if (i < debtorList.length - 1) rows.push([null, null, null]);
   }
-  return rows;
-}
-
-function findDebtorNameRows(builtRows) {
-  return builtRows.reduce((acc, r, i) => {
-    if (r[3] === '__DEBTOR_NAME__') acc.push(i);
-    return acc;
-  }, []);
+  return { rows, nameIndices };
 }
 
 function formatSheetName(dateStr) {
