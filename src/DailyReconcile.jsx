@@ -311,6 +311,7 @@ function cleanDebtorName(desc) {
     .replace(/(?<=[A-Za-z]{2})[A-Z]\d+\s*$/g, '')
     .replace(/\s*(Supplier|Pay|Payer|Payee|Payment|Customer|Client|Account|Acc)\s*$/i, '')
     .replace(/CJK$/i, '')
+    .replace(/[/\s]*\(?[A-Z]*PV[-\d()]+\)?.*$/i, '')
     .replace(/[-\s]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -320,7 +321,8 @@ function cleanDebtorName(desc) {
       let cut = words.length;
       for (let i = 0; i < words.length; i++) {
         const w = words[i];
-        if (/^[A-Z][A-Z.'/-]*$/.test(w) || /^[&()+]$/.test(w) || /^\d{1,3}$/.test(w)) continue;
+        if (/^[A-Z][A-Z.'/()\w-]*$/.test(w) && !/\d{4,}/.test(w)) continue;
+        if (/^[&()+]$/.test(w) || /^\d{1,3}$/.test(w)) continue;
         cut = i;
         break;
       }
