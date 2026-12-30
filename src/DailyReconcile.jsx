@@ -774,13 +774,19 @@ export default function DailyReconcile() {
               const debtorRowsRaw = filtered.map((t, i) => ({ idx: credits.indexOf(t), bank: t, key: 'dbo' + i }));
               const getMergeRoot = (key) => { let k = key; const seen = new Set(); while (debtorMerges[k] && debtorMerges[k] !== k && !seen.has(k)) { seen.add(k); k = debtorMerges[k]; } return k; };
               const mergeTargets = new Set(Object.values(debtorMerges));
+              const groupFirstIdx = new Map();
+              debtorRowsRaw.forEach((d, i) => {
+                const inMerge = debtorMerges[d.key] || mergeTargets.has(d.key);
+                const gk = inMerge ? getMergeRoot(d.key) : cleanDebtorName(d.bank.description);
+                if (!groupFirstIdx.has(gk)) groupFirstIdx.set(gk, i);
+              });
               const debtorRows = [...debtorRowsRaw].sort((a, b) => {
                 const inMergeA = debtorMerges[a.key] || mergeTargets.has(a.key);
                 const inMergeB = debtorMerges[b.key] || mergeTargets.has(b.key);
                 const gA = inMergeA ? getMergeRoot(a.key) : cleanDebtorName(a.bank.description);
                 const gB = inMergeB ? getMergeRoot(b.key) : cleanDebtorName(b.bank.description);
-                if (gA !== gB) return gA < gB ? -1 : 1;
-                return 0;
+                if (gA !== gB) return groupFirstIdx.get(gA) - groupFirstIdx.get(gB);
+                return debtorRowsRaw.indexOf(a) - debtorRowsRaw.indexOf(b);
               });
               const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
@@ -1350,13 +1356,19 @@ export default function DailyReconcile() {
                 : recon.bankOnly.map(bi => ({ idx: bi, bank: credits[bi], key: 'db' + bi }));
               const getMergeRoot2 = (key) => { let k = key; const seen = new Set(); while (debtorMerges[k] && debtorMerges[k] !== k && !seen.has(k)) { seen.add(k); k = debtorMerges[k]; } return k; };
               const mergeTargets2 = new Set(Object.values(debtorMerges));
+              const groupFirstIdx2 = new Map();
+              debtorRowsRaw2.forEach((d, i) => {
+                const inMerge = debtorMerges[d.key] || mergeTargets2.has(d.key);
+                const gk = inMerge ? getMergeRoot2(d.key) : cleanDebtorName(d.bank.description);
+                if (!groupFirstIdx2.has(gk)) groupFirstIdx2.set(gk, i);
+              });
               const debtorRows = [...debtorRowsRaw2].sort((a, b) => {
                 const inMergeA = debtorMerges[a.key] || mergeTargets2.has(a.key);
                 const inMergeB = debtorMerges[b.key] || mergeTargets2.has(b.key);
                 const gA = inMergeA ? getMergeRoot2(a.key) : cleanDebtorName(a.bank.description);
                 const gB = inMergeB ? getMergeRoot2(b.key) : cleanDebtorName(b.bank.description);
-                if (gA !== gB) return gA < gB ? -1 : 1;
-                return 0;
+                if (gA !== gB) return groupFirstIdx2.get(gA) - groupFirstIdx2.get(gB);
+                return debtorRowsRaw2.indexOf(a) - debtorRowsRaw2.indexOf(b);
               });
               const debtorTickedCount = debtorRows.filter(d => debtorChecked.has(d.key)).length;
               const toggleDebtor = (key) => setDebtorChecked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
