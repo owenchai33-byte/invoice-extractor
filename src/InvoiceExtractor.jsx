@@ -1119,6 +1119,15 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
   };
 
   // Remove a single invoice from the batch (useful for duplicates)
+  const moveInvoice=(idx,dir)=>{
+    setInvoices(prev=>{
+      const next=[...prev];
+      const j=idx+dir;
+      if(j<0||j>=next.length)return prev;
+      [next[idx],next[j]]=[next[j],next[idx]];
+      return next;
+    });
+  };
   const removeInvoice=(invId)=>{
     setInvoices(prev=>{
       const updated = prev.filter(inv => inv.id !== invId);
@@ -1697,7 +1706,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                 if(inv.groups.length===0){
                   const me=manualEntry[inv.id]||{rateId:'',ctn:''};
                   rows.push(<tr key={inv.id+'-empty'}>
-                    <td style={T.td}>{displayNum}</td>
+                    <td style={T.td}>{displayNum}<div className="noP" style={{display:'flex',justifyContent:'center',gap:2,marginTop:2}}><button onClick={()=>moveInvoice(idx,-1)} disabled={idx===0} style={{fontSize:10,padding:'0 3px',cursor:idx===0?'default':'pointer',opacity:idx===0?0.3:1,background:'none',border:'1px solid #ccc',borderRadius:2,lineHeight:1.2}}>▲</button><button onClick={()=>moveInvoice(idx,1)} disabled={idx===invoices.length-1} style={{fontSize:10,padding:'0 3px',cursor:idx===invoices.length-1?'default':'pointer',opacity:idx===invoices.length-1?0.3:1,background:'none',border:'1px solid #ccc',borderRadius:2,lineHeight:1.2}}>▼</button></div></td>
                     <td style={{...T.td,whiteSpace:'nowrap'}}>
                       <EditableText
                         value={inv.raw.invoice_date}
@@ -1766,7 +1775,7 @@ export default function InvoiceExtractor({ batchId = 'default', headerActionsRef
                 inv.groups.forEach((g,gi)=>{
                   // ROW 1 — VOLUME LABEL (rowSpan metadata cells live here, on the first row of the group)
                   rows.push(<tr key={inv.id+'-'+gi+'-lbl'}>
-                    {gi===0&&<td style={T.td} rowSpan={rc}>{displayNum}</td>}
+                    {gi===0&&<td style={T.td} rowSpan={rc}>{displayNum}<div className="noP" style={{display:'flex',justifyContent:'center',gap:2,marginTop:2}}><button onClick={()=>moveInvoice(idx,-1)} disabled={idx===0} style={{fontSize:10,padding:'0 3px',cursor:idx===0?'default':'pointer',opacity:idx===0?0.3:1,background:'none',border:'1px solid #ccc',borderRadius:2,lineHeight:1.2}}>▲</button><button onClick={()=>moveInvoice(idx,1)} disabled={idx===invoices.length-1} style={{fontSize:10,padding:'0 3px',cursor:idx===invoices.length-1?'default':'pointer',opacity:idx===invoices.length-1?0.3:1,background:'none',border:'1px solid #ccc',borderRadius:2,lineHeight:1.2}}>▼</button></div></td>}
                     {gi===0&&<td style={{...T.td,whiteSpace:'nowrap'}} rowSpan={rc}>
                       <EditableText
                         value={inv.raw.invoice_date}

@@ -553,6 +553,15 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
     setVolAdd(prev => ({ ...prev, [id]: { ml: String(COMMON_VOLS[0]), custom: '', ctn: '', unit: 'ml' } }));
   };
 
+  const moveInvoice = (idx, dir) => {
+    setInvoices(prev => {
+      const next = [...prev];
+      const j = idx + dir;
+      if (j < 0 || j >= next.length) return prev;
+      [next[idx], next[j]] = [next[j], next[idx]];
+      return next;
+    });
+  };
   const removeInvoice = id => setInvoices(prev => prev.filter(i => i.id !== id));
   const [undoAvailable, setUndoAvailable] = useState(() => {
     try { return localStorage.getItem(`${LS_YHS}_bak`) != null; } catch { return false; }
@@ -864,7 +873,7 @@ export default function YHSExtractor({ batchId = 'default', headerActionsRef }) 
             <tbody>
               {invoices.map((inv, idx) => (
                 <tr key={inv.id}>
-                  <td style={T.td}>{idx + 1}</td>
+                  <td style={T.td}>{idx + 1}<div className="noP" style={{display:'flex',justifyContent:'center',gap:2,marginTop:2}}><button onClick={()=>moveInvoice(idx,-1)} disabled={idx===0} style={{fontSize:10,padding:'0 3px',cursor:idx===0?'default':'pointer',opacity:idx===0?0.3:1,background:'none',border:'1px solid #ccc',borderRadius:2,lineHeight:1.2}}>▲</button><button onClick={()=>moveInvoice(idx,1)} disabled={idx===invoices.length-1} style={{fontSize:10,padding:'0 3px',cursor:idx===invoices.length-1?'default':'pointer',opacity:idx===invoices.length-1?0.3:1,background:'none',border:'1px solid #ccc',borderRadius:2,lineHeight:1.2}}>▼</button></div></td>
                   <td style={T.td}>
                     <EditableText value={inv.invoice_date} onCommit={v => updateField(inv.id, 'invoice_date', v)}
                       invalid={inv.uncertain?.includes('invoice_date')} placeholder="DD/MM/YYYY" />
