@@ -158,9 +158,14 @@ export default function BeverageFOC() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch {}
   };
 
+  const MIN_MO = 7, MIN_YR = 2026;
   const changeMonth = d => {
-    if (d < 0) { if (mo === 0) { setMo(11); setYr(y => y - 1); } else setMo(m => m - 1); }
-    else { if (mo === 11) { setMo(0); setYr(y => y + 1); } else setMo(m => m + 1); }
+    let newMo = mo, newYr = yr;
+    if (d < 0) { if (mo === 0) { newMo = 11; newYr = yr - 1; } else newMo = mo - 1; }
+    else { if (mo === 11) { newMo = 0; newYr = yr + 1; } else newMo = mo + 1; }
+    if (newYr < MIN_YR || (newYr === MIN_YR && newMo < MIN_MO)) return;
+    setMo(newMo);
+    setYr(newYr);
   };
 
   const handleUpload = async (e) => {
