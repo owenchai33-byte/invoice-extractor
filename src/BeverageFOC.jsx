@@ -72,11 +72,35 @@ async function extractLines(buf) {
   return allLines;
 }
 
+function detectInvoiceMonth(lines) {
+  const monthCounts = {};
+  for (const line of lines) {
+    const matches = line.matchAll(/I-(\d{2})(\d{2})\d{3,}/g);
+    for (const m of matches) {
+      const yr = 2000 + parseInt(m[1]);
+      const mo = parseInt(m[2]);
+      if (mo >= 1 && mo <= 12) {
+        const key = `${yr}-${mo}`;
+        monthCounts[key] = (monthCounts[key] || 0) + 1;
+      }
+    }
+  }
+  let best = null, bestCount = 0;
+  for (const [key, count] of Object.entries(monthCounts)) {
+    if (count > bestCount) { best = key; bestCount = count; }
+  }
+  if (best) {
+    const [yr, mo] = best.split('-').map(Number);
+    return { month: mo - 1, year: yr };
+  }
+  return null;
+}
+
 function parseSummary(lines) {
   let inSummary = false;
   const totals = {};
   const details = {};
-  let invoiceDate = null;
+  let invoiceDate = detectInvoiceMonth(lines);
   for (const line of lines) {
     if (!invoiceDate) {
       const dm = line.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
