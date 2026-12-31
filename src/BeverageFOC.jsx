@@ -75,7 +75,7 @@ async function extractLines(buf) {
 function detectInvoiceMonth(lines) {
   const monthCounts = {};
   for (const line of lines) {
-    const matches = line.matchAll(/I-(\d{2})(\d{2})\d{3,}/g);
+    const matches = line.matchAll(/(?:PI|I)-(\d{2})(\d{2})[\d/]/g);
     for (const m of matches) {
       const yr = 2000 + parseInt(m[1]);
       const mo = parseInt(m[2]);
