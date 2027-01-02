@@ -304,13 +304,18 @@ function formatSheetName(dateStr) {
   return months[+m[2] - 1] + m[3].slice(2);
 }
 
+const LS_DEBTORS = 'cjk_debtor_summary';
+function loadDebtors() { try { const v = JSON.parse(localStorage.getItem(LS_DEBTORS)); return Array.isArray(v) && v.length ? v : null; } catch { return null; } }
+function saveDebtors(d) { try { localStorage.setItem(LS_DEBTORS, JSON.stringify(d)); } catch {} }
+
 export default function DebtorSummary() {
   const [file, setFile] = useState(null);
-  const [debtors, setDebtors] = useState(null);
-  const [selected, setSelected] = useState(new Set());
+  const [debtors, setDebtors] = useState(loadDebtors);
+  const [selected, setSelected] = useState(() => { const d = loadDebtors(); return d ? new Set(d.map((_, i) => i)) : new Set(); });
   const [parsing, setParsing] = useState(false);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
+  const [expanded, setExpanded] = useState(new Set());
   const fileRef = useRef(null);
 
   const handleFile = async (e) => {
@@ -320,6 +325,7 @@ export default function DebtorSummary() {
     setError('');
     setDebtors(null);
     setSelected(new Set());
+    setExpanded(new Set());
     setParsing(true);
     setProgress('Reading PDF...');
     try {
@@ -328,6 +334,7 @@ export default function DebtorSummary() {
       });
       setDebtors(result);
       setSelected(new Set(result.map((_, i) => i)));
+      saveDebtors(result);
       setProgress('');
     } catch (err) {
       setError(`Failed to parse PDF: ${err.message}`);
@@ -368,9 +375,19 @@ export default function DebtorSummary() {
     setFile(null);
     setDebtors(null);
     setSelected(new Set());
+    setExpanded(new Set());
     setError('');
     setProgress('');
+    try { localStorage.removeItem(LS_DEBTORS); } catch {}
     if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const toggleExpand = (i) => {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      next.has(i) ? next.delete(i) : next.add(i);
+      return next;
+    });
   };
 
   const selectedTotal = debtors ? debtors.filter((_, i) => selected.has(i)).reduce((s, d) => s + d.total, 0) : 0;
@@ -446,14 +463,14 @@ export default function DebtorSummary() {
                 </tr>
               </thead>
               <tbody>
-                {debtors.map((d, i) => (
-                  <tr key={i} style={{ borderBottom: '1px solid #f3f4f6', opacity: selected.has(i) ? 1 : 0.4 }}>
-                    <td style={{ ...td, textAlign: 'center' }}>
+                {debtors.map((d, i) => (<>
+                  <tr key={i} style={{ borderBottom: '1px solid #f3f4f6', opacity: selected.has(i) ? 1 : 0.4, cursor: 'pointer' }} onClick={() => toggleExpand(i)}>
+                    <td style={{ ...td, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                       <input type="checkbox" checked={selected.has(i)} onChange={() => toggleDebtor(i)}
                         style={{ cursor: 'pointer' }} />
                     </td>
                     <td style={td}>{i + 1}</td>
-                    <td style={td}>{d.name}</td>
+                    <td style={td}><span style={{ marginRight: 6, fontSize: 10, color: '#9ca3af' }}>{expanded.has(i) ? '▼' : '▶'}</span>{d.name}</td>
                     <td style={td}>{d.acNo}</td>
                     <td style={{ ...td, textAlign: 'center' }}>{d.outstandingEntries.length}</td>
                     <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{fmt(d.total)}</td>
@@ -461,7 +478,18 @@ export default function DebtorSummary() {
                       {d.balance != null ? fmt(d.balance) : '-'}
                     </td>
                   </tr>
-                ))}
+                  {expanded.has(i) && d.outstandingEntries.map((e, ei) => (
+                    <tr key={`${i}-${ei}`} style={{ background: '#f9fafb', borderBottom: '1px solid #f3f4f6' }}>
+                      <td style={td}></td>
+                      <td style={td}></td>
+                      <td style={{ ...td, paddingLeft: 28, color: '#6b7280', fontSize: 11 }}>{e.date}</td>
+                      <td style={{ ...td, color: '#6b7280', fontSize: 11 }}>{e.ref}</td>
+                      <td style={td}></td>
+                      <td style={{ ...td, textAlign: 'right', fontSize: 11, color: e.amount < 0 ? '#dc2626' : '#374151' }}>{fmt(e.amount)}</td>
+                      <td style={td}></td>
+                    </tr>
+                  ))}
+                </>))}
               </tbody>
             </table>
           </div>
