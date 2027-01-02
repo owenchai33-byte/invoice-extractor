@@ -542,15 +542,15 @@ const DS_CSS = `
 @media print{
   .ds-root>*:not(.ds-print-view){display:none!important}
   .ds-print-view{display:block!important}
-  .ds-p-header{text-align:center;font-size:14px;font-weight:700;margin-bottom:8px}
+  .ds-p-header{text-align:center;font-size:16px;font-weight:700;margin-bottom:8px}
   .ds-p-cols{column-count:2;column-gap:24px}
   .ds-p-debtor{break-inside:avoid;page-break-inside:avoid;margin-bottom:4px}
-  .ds-p-name{font-weight:700;font-size:10px;padding:1px 0;border-bottom:1px solid #ccc}
-  .ds-p-entry{display:flex;font-size:9px;padding:1px 0}
-  .ds-p-date{width:72px;flex-shrink:0}
+  .ds-p-name{font-weight:700;font-size:12px;padding:1px 0;border-bottom:1px solid #ccc}
+  .ds-p-entry{display:flex;font-size:10px;padding:1px 0}
+  .ds-p-date{width:76px;flex-shrink:0}
   .ds-p-ref{flex:1}
-  .ds-p-amt{width:70px;text-align:right;flex-shrink:0}
+  .ds-p-amt{width:74px;text-align:right;flex-shrink:0}
   .ds-p-total .ds-p-amt{font-weight:700;border-top:1px solid #000}
-  @page{size:A4 portrait;margin:10mm 8mm}
+  @page{size:A4 portrait;margin:10mm}
 }
 `;
