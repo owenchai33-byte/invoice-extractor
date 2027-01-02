@@ -1299,6 +1299,9 @@ export default function DailyReconcile() {
               return (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <button onClick={() => { const [y, m] = monthlyMonth.split('-').map(Number); const nm = m === 1 ? 12 : m - 1; const ny = m === 1 ? y - 1 : y; setMonthlyMonth(`${ny}-${String(nm).padStart(2, '0')}`); }} style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: 4, cursor: 'pointer', padding: '2px 8px', fontSize: 14 }}>◀</button>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{new Date(monthlyMonth + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</span>
+                    <button onClick={() => { const [y, m] = monthlyMonth.split('-').map(Number); const nm = m === 12 ? 1 : m + 1; const ny = m === 12 ? y + 1 : y; setMonthlyMonth(`${ny}-${String(nm).padStart(2, '0')}`); }} style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: 4, cursor: 'pointer', padding: '2px 8px', fontSize: 14 }}>▶</button>
                     <span style={{ fontSize: 12, color: '#71717a' }}>{entries.length} day(s) recorded</span>
                   </div>
                   <div className="dr-section">
@@ -1668,6 +1671,9 @@ export default function DailyReconcile() {
           return (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <button onClick={() => { const [y, m] = monthlyMonth.split('-').map(Number); const nm = m === 1 ? 12 : m - 1; const ny = m === 1 ? y - 1 : y; setMonthlyMonth(`${ny}-${String(nm).padStart(2, '0')}`); }} style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: 4, cursor: 'pointer', padding: '2px 8px', fontSize: 14 }}>◀</button>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{new Date(monthlyMonth + '-01').toLocaleDateString('en-MY', { year: 'numeric', month: 'long' })}</span>
+                    <button onClick={() => { const [y, m] = monthlyMonth.split('-').map(Number); const nm = m === 12 ? 1 : m + 1; const ny = m === 12 ? y + 1 : y; setMonthlyMonth(`${ny}-${String(nm).padStart(2, '0')}`); }} style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: 4, cursor: 'pointer', padding: '2px 8px', fontSize: 14 }}>▶</button>
                 <span style={{ fontSize: 12, color: '#71717a' }}>{entries.length} day(s) recorded</span>
               </div>
               <div className="dr-section">
