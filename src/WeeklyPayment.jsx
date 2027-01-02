@@ -133,6 +133,26 @@ function EditableCell({ value, onChange, type, placeholder, style, align }) {
   );
 }
 
+function SupplierSearch({ suppliers, exclude, onSelect }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const available = suppliers.filter(s => !exclude.includes(s.name));
+  const filtered = q ? available.filter(s => s.name.toLowerCase().includes(q.toLowerCase())) : available;
+  return (
+    <div className="wp-rem-search" ref={ref}>
+      <input className="wp-rem-search-input" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="+ type to search" />
+      {open && filtered.length > 0 && (
+        <div className="wp-rem-search-list">
+          {filtered.slice(0, 8).map(s => (
+            <div key={s.name} className="wp-rem-search-item" onMouseDown={() => { onSelect(s.name); setQ(''); setOpen(false); }}>{s.name}</div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WeeklyPayment() {
   const [allData, setAllData] = useState(load);
   const friday = getNextFriday();
@@ -517,10 +537,7 @@ export default function WeeklyPayment() {
                       <button className="wp-rem-chip-x" onClick={() => { const u = [...editRem]; u[gi] = { ...u[gi], suppliers: u[gi].suppliers.filter((_, i) => i !== si) }; setEditRem(u); }}>×</button>
                     </span>
                   ))}
-                  <select className="wp-rem-add-sup" value="" onChange={e => { if (!e.target.value) return; const u = [...editRem]; u[gi] = { ...u[gi], suppliers: [...u[gi].suppliers, e.target.value] }; setEditRem(u); }}>
-                    <option value="">+ supplier</option>
-                    {allSuppliers.filter(s => !group.suppliers.includes(s.name)).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
-                  </select>
+                  <SupplierSearch suppliers={allSuppliers} exclude={group.suppliers} onSelect={name => { const u = [...editRem]; u[gi] = { ...u[gi], suppliers: [...u[gi].suppliers, name] }; setEditRem(u); }} />
                 </div>
               </div>
             ))}
@@ -636,8 +653,13 @@ const CSS = `
 .wp-rem-chip-edit{display:inline-flex;align-items:center;gap:2px;font-size:11px;padding:2px 6px;background:#dbeafe;color:#1e40af;border-radius:4px;font-weight:500}
 .wp-rem-chip-x{background:none;border:none;color:#3b82f6;cursor:pointer;font-size:14px;padding:0 2px;line-height:1}
 .wp-rem-chip-x:hover{color:#ef4444}
-.wp-rem-add-sup{border:1px dashed #d4d4d8;border-radius:4px;padding:2px 6px;font-size:11px;font-family:inherit;background:transparent;color:#a1a1aa;cursor:pointer;max-width:160px}
-.wp-rem-add-sup:focus{color:#18181b;border-color:#2563eb}
+.wp-rem-search{position:relative;display:inline-block}
+.wp-rem-search-input{border:1px dashed #d4d4d8;border-radius:4px;padding:2px 8px;font-size:11px;width:140px;font-family:inherit;background:transparent}
+.wp-rem-search-input::placeholder{color:#a1a1aa}
+.wp-rem-search-input:focus{border-color:#2563eb;outline:none}
+.wp-rem-search-list{position:absolute;top:100%;left:0;width:260px;max-height:180px;overflow-y:auto;background:#fff;border:1px solid #d4d4d8;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.12);z-index:10;margin-top:2px}
+.wp-rem-search-item{padding:6px 10px;font-size:11px;cursor:pointer}
+.wp-rem-search-item:hover{background:#eff6ff;color:#1e40af}
 .wp-rem-add-grp{width:100%;border:1px dashed #d4d4d8;border-radius:6px;padding:8px;font-size:12px;font-weight:600;color:#2563eb;background:transparent;cursor:pointer;margin-bottom:14px}
 .wp-rem-add-grp:hover{background:#eff6ff;border-color:#2563eb}
 .wp-rem-actions{display:flex;gap:8px;justify-content:flex-end}
