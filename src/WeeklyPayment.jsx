@@ -52,12 +52,14 @@ const SUPPLIERS = [
   { name: 'YOU HOW (E.M.) SDN BHD', bank: 'PBB 3112903208' },
 ];
 
-const REMINDERS = [
+const DEFAULT_REMINDERS = [
   { period: '12 DAYS', suppliers: ['KO SIONG CHEUN'] },
   { period: '14 DAYS', suppliers: ['MULTIPLY', 'LEAVES', 'TONG SIM HIN', 'HUA SHAN', 'MINSIANG'] },
   { period: 'MID-MONTH', suppliers: ['LI ZONG', 'SSR'] },
   { period: 'END-MONTH', suppliers: ['MUI HIONG', 'SUNRISE', 'JI-FENG', 'TA YUNG', 'YEON', 'S.G.', 'PTH'] },
 ];
+const LS_REMINDERS = 'cjk_wp_reminders';
+function loadReminders() { try { const v = JSON.parse(localStorage.getItem(LS_REMINDERS)); return Array.isArray(v) ? v : DEFAULT_REMINDERS; } catch { return DEFAULT_REMINDERS; } }
 
 const LS_CUSTOM_SUP = 'cjk_wp_custom_suppliers';
 function loadCustomSuppliers() { try { return JSON.parse(localStorage.getItem(LS_CUSTOM_SUP)) || []; } catch { return []; } }
@@ -205,6 +207,18 @@ export default function WeeklyPayment() {
 
   const [supSearch, setSupSearch] = useState('');
   const [showSup, setShowSup] = useState(false);
+
+  const [reminders, setReminders] = useState(loadReminders);
+  const [editReminders, setEditReminders] = useState(false);
+  const [editRem, setEditRem] = useState([]);
+
+  const openRemEdit = () => { setEditRem(reminders.map(r => ({ ...r, suppliers: [...r.suppliers] }))); setEditReminders(true); };
+  const saveReminders = () => {
+    const cleaned = editRem.filter(r => r.period.trim()).map(r => ({ period: r.period.trim().toUpperCase(), suppliers: r.suppliers.filter(s => s.trim()) }));
+    setReminders(cleaned);
+    try { localStorage.setItem(LS_REMINDERS, JSON.stringify(cleaned)); } catch {}
+    setEditReminders(false);
+  };
 
   const [dragFrom, setDragFrom] = useState(null);
   const [dragOver, setDragOver] = useState(null);
@@ -474,7 +488,7 @@ export default function WeeklyPayment() {
       {/* ─── Bottom Reference Bar ─── */}
       <div className="wp-ref-bar no-print">
         <div className="wp-ref-inner">
-          {REMINDERS.map(r => (
+          {reminders.map(r => (
             <div key={r.period} className="wp-ref-group">
               <span className="wp-ref-period">{r.period}</span>
               {r.suppliers.map(s => (
@@ -482,8 +496,39 @@ export default function WeeklyPayment() {
               ))}
             </div>
           ))}
+          <button className="wp-ref-edit" onClick={openRemEdit} title="Edit credit terms">✏️</button>
         </div>
       </div>
+
+      {editReminders && (
+        <div className="wp-rem-overlay" onClick={() => setEditReminders(false)}>
+          <div className="wp-rem-modal" onClick={e => e.stopPropagation()}>
+            <div className="wp-rem-title">Edit Credit Terms</div>
+            {editRem.map((group, gi) => (
+              <div key={gi} className="wp-rem-group">
+                <div className="wp-rem-row">
+                  <input className="wp-rem-period-input" value={group.period} onChange={e => { const u = [...editRem]; u[gi] = { ...u[gi], period: e.target.value }; setEditRem(u); }} placeholder="e.g. 14 DAYS" />
+                  <button className="wp-rem-del-grp" onClick={() => setEditRem(editRem.filter((_, i) => i !== gi))} title="Remove group">✕</button>
+                </div>
+                <div className="wp-rem-chips">
+                  {group.suppliers.map((s, si) => (
+                    <span key={si} className="wp-rem-chip-edit">
+                      {s}
+                      <button className="wp-rem-chip-x" onClick={() => { const u = [...editRem]; u[gi] = { ...u[gi], suppliers: u[gi].suppliers.filter((_, i) => i !== si) }; setEditRem(u); }}>×</button>
+                    </span>
+                  ))}
+                  <input className="wp-rem-add-sup" placeholder="+ supplier" onKeyDown={e => { if (e.key === 'Enter' && e.target.value.trim()) { const u = [...editRem]; u[gi] = { ...u[gi], suppliers: [...u[gi].suppliers, e.target.value.trim().toUpperCase()] }; setEditRem(u); e.target.value = ''; } }} />
+                </div>
+              </div>
+            ))}
+            <button className="wp-rem-add-grp" onClick={() => setEditRem([...editRem, { period: '', suppliers: [] }])}>+ Add Credit Term</button>
+            <div className="wp-rem-actions">
+              <button className="wp-btn wp-btn-o" onClick={() => setEditReminders(false)}>Cancel</button>
+              <button className="wp-btn" onClick={saveReminders}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Print-only version (no sidebar layout) */}
       <div className="wp-print-body">
@@ -574,6 +619,25 @@ const CSS = `
 .wp-ref-group{display:flex;align-items:center;gap:4px}
 .wp-ref-period{font-size:10px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
 .wp-ref-chip{font-size:10px;padding:1px 6px;background:#eff6ff;color:#1e40af;border-radius:3px;font-weight:500}
+.wp-ref-edit{background:none;border:none;cursor:pointer;font-size:14px;padding:2px 6px;opacity:.5;transition:opacity .15s}
+.wp-ref-edit:hover{opacity:1}
+.wp-rem-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:flex;align-items:center;justify-content:center}
+.wp-rem-modal{background:#fff;border-radius:12px;padding:24px;width:500px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.wp-rem-title{font-size:16px;font-weight:700;margin-bottom:16px;color:#18181b}
+.wp-rem-group{background:#f4f4f5;border-radius:8px;padding:12px;margin-bottom:10px}
+.wp-rem-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.wp-rem-period-input{border:1px solid #d4d4d8;border-radius:5px;padding:5px 8px;font-size:13px;font-weight:700;width:140px;font-family:inherit;text-transform:uppercase}
+.wp-rem-del-grp{background:none;border:none;color:#ef4444;font-size:16px;cursor:pointer;padding:2px 6px;border-radius:4px}
+.wp-rem-del-grp:hover{background:#fee2e2}
+.wp-rem-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wp-rem-chip-edit{display:inline-flex;align-items:center;gap:2px;font-size:11px;padding:2px 6px;background:#dbeafe;color:#1e40af;border-radius:4px;font-weight:500}
+.wp-rem-chip-x{background:none;border:none;color:#3b82f6;cursor:pointer;font-size:14px;padding:0 2px;line-height:1}
+.wp-rem-chip-x:hover{color:#ef4444}
+.wp-rem-add-sup{border:1px dashed #d4d4d8;border-radius:4px;padding:2px 8px;font-size:11px;width:100px;font-family:inherit;background:transparent}
+.wp-rem-add-sup::placeholder{color:#a1a1aa}
+.wp-rem-add-grp{width:100%;border:1px dashed #d4d4d8;border-radius:6px;padding:8px;font-size:12px;font-weight:600;color:#2563eb;background:transparent;cursor:pointer;margin-bottom:14px}
+.wp-rem-add-grp:hover{background:#eff6ff;border-color:#2563eb}
+.wp-rem-actions{display:flex;gap:8px;justify-content:flex-end}
 
 .wp-print-header{display:none}
 .wp-letterhead{width:100%;max-width:580px;display:block;margin:0 auto 12px}
