@@ -136,7 +136,8 @@ export default function EmployeePayslip() {
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  const staff = useMemo(() => load(LS_S, SAMPLE_STAFF), []);
+  const [staff, setStaff] = useState(() => load(LS_S, SAMPLE_STAFF));
+  const [newStaffPopup, setNewStaffPopup] = useState(null);
   const pd = useMemo(() => load(LS_P, {}), []);
   const showBonus = useMemo(() => { const v = localStorage.getItem(LS_SB); return v === null ? true : JSON.parse(v); }, []);
   const [abs, setAbs] = useState(() => load('cjk_absence', {}));
@@ -196,6 +197,20 @@ export default function EmployeePayslip() {
     if (suspectDates.size) msg += `\n\nExcluded ${suspectDates.size} public holiday(s).`;
     if (unmatched.length) msg += `\n\nNot matched: ${unmatched.join(', ')}`;
     alert(msg);
+    const staffNamesLower = staff.map(s => (s.name || '').trim().toLowerCase());
+    const newFromAtt = emps.filter(e => {
+      const n = (e.name || '').trim().toLowerCase();
+      return n && !staffNamesLower.some(sn => sn === n || sn.includes(n) || n.includes(sn));
+    });
+    if (newFromAtt.length) {
+      setNewStaffPopup(newFromAtt.map(e => {
+        const days = (e.days || []);
+        const notJoined = days.filter(d => d.type === 'not-joined');
+        const firstWorking = days.find(d => d.type !== 'not-joined' && d.type !== 'off' && d.type !== 'holiday');
+        const joinDate = notJoined.length && firstWorking ? firstWorking.date.replace(/(\d{4})-(\d{2})-(\d{2})/, '$1-$2-$3') : '';
+        return { name: (e.name || '').toUpperCase().trim(), joinDate, checked: true };
+      }));
+    }
   };
   const canShowStart = (r) => r.status === 'probationary' && r.addedMonth === viewMK;
 
@@ -265,9 +280,55 @@ export default function EmployeePayslip() {
   const changeMonth = d => { setIdx(0); if (d < 0) { if (atMin) return; if (mo === 0) { setMo(11); setYr(y => y - 1); } else setMo(m => m - 1); } else { if (mo === 11) { setMo(0); setYr(y => y + 1); } else setMo(m => m + 1); } };
 
 
+  const addNewStaff = () => {
+    if (!newStaffPopup) return;
+    const toAdd = newStaffPopup.filter(s => s.checked);
+    if (!toAdd.length) { setNewStaffPopup(null); return; }
+    const newStaff = toAdd.map(s => ({
+      id: 's' + Date.now() + Math.random().toString(36).slice(2, 5),
+      name: s.name,
+      ic: '',
+      position: '',
+      salary: 1700,
+      method: 'cash',
+      status: 'probationary',
+      defIncentive: 0,
+      defBonus: 0,
+      defAdvance: 0,
+      bankAcc: '',
+      joinDate: s.joinDate || '',
+      addedMonth: viewMK,
+    }));
+    const updated = [...staff, ...newStaff];
+    setStaff(updated);
+    try { localStorage.setItem(LS_S, JSON.stringify(updated)); } catch {}
+    setNewStaffPopup(null);
+    alert(`Added ${toAdd.length} new staff: ${toAdd.map(s => s.name).join(', ')}\n\nUpdate their details (IC, salary, position) in the Payroll → Staff Manage panel.`);
+  };
+
   return (
     <div className="ep-root">
       <style>{CSS}</style>
+
+      {newStaffPopup && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: '24px 28px', maxWidth: 480, width: '90%', boxShadow: '0 8px 32px rgba(0,0,0,.15)' }}>
+            <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>New staff found in attendance</div>
+            <div style={{ fontSize: 12, color: '#71717a', marginBottom: 16 }}>These names appear in attendance but not in payroll. Select who to add:</div>
+            {newStaffPopup.map((s, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <input type="checkbox" checked={s.checked} onChange={() => setNewStaffPopup(p => p.map((x, j) => j === i ? { ...x, checked: !x.checked } : x))} style={{ cursor: 'pointer' }} />
+                <span style={{ fontSize: 13, fontWeight: 600, minWidth: 140 }}>{s.name}</span>
+                <input type="date" value={s.joinDate} onChange={e => setNewStaffPopup(p => p.map((x, j) => j === i ? { ...x, joinDate: e.target.value } : x))} style={{ flex: 1, padding: '4px 8px', border: '1px solid #d4d4d8', borderRadius: 6, fontSize: 12 }} placeholder="Join date" />
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'flex-end' }}>
+              <button onClick={() => setNewStaffPopup(null)} style={{ padding: '8px 16px', borderRadius: 7, border: '1px solid #d4d4d8', background: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Skip</button>
+              <button onClick={addNewStaff} style={{ padding: '8px 16px', borderRadius: 7, border: 'none', background: '#18181b', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add Selected</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="ep-bar no-print">
         <h1>EMPLOYEE PAYSLIP</h1>
