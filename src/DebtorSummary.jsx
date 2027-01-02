@@ -203,7 +203,7 @@ function generateExcel(debtors, stmtDate) {
   const right = debtors.slice(half);
 
   const rows = [];
-  rows.push([{ v: title, s: { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center' } } }]);
+  rows.push([{ v: title, s: { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center' } } }]);
   rows.push([
     hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'), null,
     hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'),
@@ -551,6 +551,6 @@ const DS_CSS = `
   .ds-p-ref{flex:1}
   .ds-p-amt{width:74px;text-align:right;flex-shrink:0}
   .ds-p-total .ds-p-amt{font-weight:700;border-top:1px solid #000}
-  @page{size:A4 portrait;margin:10mm}
+  @page{size:A4 portrait;margin:8mm 10mm}
 }
 `;
