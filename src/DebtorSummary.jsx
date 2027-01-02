@@ -203,7 +203,7 @@ function generateExcel(debtors, stmtDate) {
   const right = debtors.slice(half);
 
   const rows = [];
-  rows.push([{ v: title, s: { font: { bold: true, sz: 12 } } }]);
+  rows.push([{ v: title, s: { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center' } } }]);
   rows.push([
     hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'), null,
     hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'),
@@ -264,15 +264,15 @@ function buildDebtorRows(debtorList) {
         dateVal = new Date(+dateParts[3], +dateParts[2] - 1, +dateParts[1]);
       }
       rows.push([
-        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', s: { numFmt: 'DD/MM/YYYY', font: { sz: 10 } } },
+        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', z: 'DD/MM/YYYY', s: { numFmt: 'DD/MM/YYYY', font: { sz: 10 } } },
         { v: e.ref, s: { font: { sz: 10 } } },
-        { v: e.amount, s: { numFmt: '#,##0.00;-#,##0.00', font: { sz: 10 }, alignment: { horizontal: 'right' } } },
+        { v: e.amount, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { sz: 10 }, alignment: { horizontal: 'right' } } },
       ]);
     }
     if (d.outstandingEntries.length > 1) {
       rows.push([
         null, null,
-        { v: d.total, s: { numFmt: '#,##0.00;-#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
+        { v: d.total, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
       ]);
     }
   }
@@ -356,9 +356,12 @@ export default function DebtorSummary() {
   };
 
   const selectedTotal = debtors ? debtors.filter((_, i) => selected.has(i)).reduce((s, d) => s + d.total, 0) : 0;
+  const includedDebtors = debtors ? debtors.filter((_, i) => selected.has(i)) : [];
+
+  const handlePrint = () => window.print();
 
   return (
-    <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto' }}>
+    <div className="ds-root">
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Debtor Outstanding Summary</h2>
       <p style={{ fontSize: 13, color: '#71717a', marginBottom: 16 }}>
         Upload a Debtor Statement PDF to generate an Excel summary of unpaid invoices.
@@ -373,12 +376,16 @@ export default function DebtorSummary() {
           <input ref={fileRef} type="file" accept=".pdf" onChange={handleFile}
             style={{ display: 'none' }} />
         </label>
-        {debtors && debtors.length > 0 && (
+        {debtors && debtors.length > 0 && (<>
           <button onClick={handleExport} disabled={selected.size === 0} style={{
             padding: '8px 16px', background: selected.size === 0 ? '#9ca3af' : '#16a34a', color: '#fff', borderRadius: 6,
             border: 'none', cursor: selected.size === 0 ? 'not-allowed' : 'pointer', fontSize: 13, fontWeight: 600,
           }}>📥 Download Excel ({selected.size})</button>
-        )}
+          <button onClick={handlePrint} disabled={selected.size === 0} style={{
+            padding: '8px 16px', background: selected.size === 0 ? '#9ca3af' : '#2563eb', color: '#fff', borderRadius: 6,
+            border: 'none', cursor: selected.size === 0 ? 'not-allowed' : 'pointer', fontSize: 13, fontWeight: 600,
+          }}>🖨️ Print ({selected.size})</button>
+        </>)}
         {(file || debtors) && (
           <button onClick={handleClear} style={{
             padding: '8px 16px', background: '#ef4444', color: '#fff', borderRadius: 6,
@@ -442,9 +449,62 @@ export default function DebtorSummary() {
           </div>
         </div>
       )}
+
+      {includedDebtors.length > 0 && (
+        <div className="ds-print-view">
+          <div className="ds-p-header">
+            SUMMARY OF UNPAID SALES INVOICES AS OF {debtors[0]?.stmtDate || 'N/A'}
+          </div>
+          <div className="ds-p-cols">
+            {includedDebtors.map((d, i) => <PrintDebtorBlock key={i} d={d} />)}
+          </div>
+        </div>
+      )}
+      <style>{DS_CSS}</style>
     </div>
   );
 }
 
 const th = { padding: '8px 10px', textAlign: 'left', fontSize: 11, fontWeight: 600, color: '#374151', borderBottom: '2px solid #e5e7eb' };
 const td = { padding: '6px 10px', fontSize: 12, color: '#374151' };
+
+function PrintDebtorBlock({ d }) {
+  return (
+    <div className="ds-p-debtor">
+      <div className="ds-p-name">{d.name}</div>
+      {d.outstandingEntries.map((e, i) => (
+        <div key={i} className="ds-p-entry">
+          <span className="ds-p-date">{e.date}</span>
+          <span className="ds-p-ref">{e.ref}</span>
+          <span className="ds-p-amt">{fmt(e.amount)}</span>
+        </div>
+      ))}
+      {d.outstandingEntries.length > 1 && (
+        <div className="ds-p-entry ds-p-total">
+          <span className="ds-p-date"></span>
+          <span className="ds-p-ref"></span>
+          <span className="ds-p-amt">{fmt(d.total)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const DS_CSS = `
+.ds-root{padding:24px;max-width:1000px;margin:0 auto}
+.ds-print-view{display:none}
+@media print{
+  .ds-root>*:not(.ds-print-view){display:none!important}
+  .ds-print-view{display:block!important}
+  .ds-p-header{text-align:center;font-size:14px;font-weight:700;margin-bottom:8px}
+  .ds-p-cols{column-count:2;column-gap:24px}
+  .ds-p-debtor{break-inside:avoid;page-break-inside:avoid;margin-bottom:4px}
+  .ds-p-name{font-weight:700;font-size:10px;padding:1px 0;border-bottom:1px solid #ccc}
+  .ds-p-entry{display:flex;font-size:9px;padding:1px 0}
+  .ds-p-date{width:72px;flex-shrink:0}
+  .ds-p-ref{flex:1}
+  .ds-p-amt{width:70px;text-align:right;flex-shrink:0}
+  .ds-p-total .ds-p-amt{font-weight:700;border-top:1px solid #000}
+  @page{size:A4 portrait;margin:10mm 8mm}
+}
+`;
