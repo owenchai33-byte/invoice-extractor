@@ -209,8 +209,8 @@ function generateExcel(debtors, stmtDate) {
     hdr('DATE'), hdr('INVOICE NO.'), hdr('AMOUNT'),
   ]);
 
-  const { rows: lRows, nameIndices: lNames } = buildDebtorRows(left);
-  const { rows: rRows, nameIndices: rNames } = buildDebtorRows(right);
+  const { rows: lRows, nameIndices: lNames, sumRanges: lSums } = buildDebtorRows(left);
+  const { rows: rRows, nameIndices: rNames, sumRanges: rSums } = buildDebtorRows(right);
   const maxLen = Math.max(lRows.length, rRows.length);
 
   for (let i = 0; i < maxLen; i++) {
@@ -220,6 +220,20 @@ function generateExcel(debtors, stmtDate) {
   }
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  const ROW_OFF = 2;
+  for (const sr of lSums) {
+    const col = 'C';
+    const r = sr.subIdx + ROW_OFF;
+    const cell = ws[col + (r + 1)];
+    if (cell) { cell.f = `SUM(${col}${sr.firstEntry + ROW_OFF + 1}:${col}${sr.lastEntry + ROW_OFF + 1})`; delete cell.v; }
+  }
+  for (const sr of rSums) {
+    const col = 'G';
+    const r = sr.subIdx + ROW_OFF;
+    const cell = ws[col + (r + 1)];
+    if (cell) { cell.f = `SUM(${col}${sr.firstEntry + ROW_OFF + 1}:${col}${sr.lastEntry + ROW_OFF + 1})`; delete cell.v; }
+  }
 
   ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
 
@@ -251,12 +265,14 @@ function borderAll() {
 function buildDebtorRows(debtorList) {
   const rows = [];
   const nameIndices = [];
+  const sumRanges = [];
   for (let i = 0; i < debtorList.length; i++) {
     const d = debtorList[i];
     nameIndices.push(rows.length);
     rows.push([
       { v: d.name, s: { font: { bold: true, sz: 10 } } }, null, null,
     ]);
+    const firstEntry = rows.length;
     for (const e of d.outstandingEntries) {
       const dateParts = e.date.match(/(\d{2})\/(\d{2})\/(\d{4})/);
       let dateVal = e.date;
@@ -270,13 +286,15 @@ function buildDebtorRows(debtorList) {
       ]);
     }
     if (d.outstandingEntries.length > 1) {
+      const subIdx = rows.length;
       rows.push([
         null, null,
         { v: d.total, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
       ]);
+      sumRanges.push({ subIdx, firstEntry, lastEntry: subIdx - 1 });
     }
   }
-  return { rows, nameIndices };
+  return { rows, nameIndices, sumRanges };
 }
 
 function formatSheetName(dateStr) {
