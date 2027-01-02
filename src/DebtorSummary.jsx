@@ -280,9 +280,9 @@ function buildDebtorRows(debtorList) {
         dateVal = new Date(+dateParts[3], +dateParts[2] - 1, +dateParts[1]);
       }
       rows.push([
-        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', z: 'DD/MM/YYYY', s: { numFmt: 'DD/MM/YYYY', font: { sz: 11 } } },
-        { v: e.ref, s: { font: { sz: 11 } } },
-        { v: e.amount, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { sz: 11 }, alignment: { horizontal: 'right' } } },
+        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', z: 'DD/MM/YYYY', s: { numFmt: 'DD/MM/YYYY', font: { bold: true, sz: 12 } } },
+        { v: e.ref, s: { font: { bold: true, sz: 12 } } },
+        { v: e.amount, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { bold: true, sz: 12 }, alignment: { horizontal: 'right' } } },
       ]);
     }
     if (d.outstandingEntries.length > 1) {
