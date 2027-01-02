@@ -517,7 +517,10 @@ export default function WeeklyPayment() {
                       <button className="wp-rem-chip-x" onClick={() => { const u = [...editRem]; u[gi] = { ...u[gi], suppliers: u[gi].suppliers.filter((_, i) => i !== si) }; setEditRem(u); }}>×</button>
                     </span>
                   ))}
-                  <input className="wp-rem-add-sup" placeholder="+ supplier" onKeyDown={e => { if (e.key === 'Enter' && e.target.value.trim()) { const u = [...editRem]; u[gi] = { ...u[gi], suppliers: [...u[gi].suppliers, e.target.value.trim().toUpperCase()] }; setEditRem(u); e.target.value = ''; } }} />
+                  <select className="wp-rem-add-sup" value="" onChange={e => { if (!e.target.value) return; const u = [...editRem]; u[gi] = { ...u[gi], suppliers: [...u[gi].suppliers, e.target.value] }; setEditRem(u); }}>
+                    <option value="">+ supplier</option>
+                    {allSuppliers.filter(s => !group.suppliers.includes(s.name)).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
+                  </select>
                 </div>
               </div>
             ))}
@@ -633,8 +636,8 @@ const CSS = `
 .wp-rem-chip-edit{display:inline-flex;align-items:center;gap:2px;font-size:11px;padding:2px 6px;background:#dbeafe;color:#1e40af;border-radius:4px;font-weight:500}
 .wp-rem-chip-x{background:none;border:none;color:#3b82f6;cursor:pointer;font-size:14px;padding:0 2px;line-height:1}
 .wp-rem-chip-x:hover{color:#ef4444}
-.wp-rem-add-sup{border:1px dashed #d4d4d8;border-radius:4px;padding:2px 8px;font-size:11px;width:100px;font-family:inherit;background:transparent}
-.wp-rem-add-sup::placeholder{color:#a1a1aa}
+.wp-rem-add-sup{border:1px dashed #d4d4d8;border-radius:4px;padding:2px 6px;font-size:11px;font-family:inherit;background:transparent;color:#a1a1aa;cursor:pointer;max-width:160px}
+.wp-rem-add-sup:focus{color:#18181b;border-color:#2563eb}
 .wp-rem-add-grp{width:100%;border:1px dashed #d4d4d8;border-radius:6px;padding:8px;font-size:12px;font-weight:600;color:#2563eb;background:transparent;cursor:pointer;margin-bottom:14px}
 .wp-rem-add-grp:hover{background:#eff6ff;border-color:#2563eb}
 .wp-rem-actions{display:flex;gap:8px;justify-content:flex-end}
