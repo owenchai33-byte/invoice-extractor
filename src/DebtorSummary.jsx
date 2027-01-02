@@ -254,7 +254,7 @@ function generateExcel(debtors, stmtDate) {
 }
 
 function hdr(text) {
-  return { v: text, s: { font: { bold: true, sz: 10 }, border: borderAll(), alignment: { horizontal: 'center' } } };
+  return { v: text, s: { font: { bold: true, sz: 11 }, border: borderAll(), alignment: { horizontal: 'center' } } };
 }
 
 function borderAll() {
@@ -270,7 +270,7 @@ function buildDebtorRows(debtorList) {
     const d = debtorList[i];
     nameIndices.push(rows.length);
     rows.push([
-      { v: d.name, s: { font: { bold: true, sz: 10 } } }, null, null,
+      { v: d.name, s: { font: { bold: true, sz: 11 } } }, null, null,
     ]);
     const firstEntry = rows.length;
     for (const e of d.outstandingEntries) {
@@ -280,16 +280,16 @@ function buildDebtorRows(debtorList) {
         dateVal = new Date(+dateParts[3], +dateParts[2] - 1, +dateParts[1]);
       }
       rows.push([
-        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', z: 'DD/MM/YYYY', s: { numFmt: 'DD/MM/YYYY', font: { sz: 10 } } },
-        { v: e.ref, s: { font: { sz: 10 } } },
-        { v: e.amount, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { sz: 10 }, alignment: { horizontal: 'right' } } },
+        { v: dateVal, t: dateVal instanceof Date ? 'd' : 's', z: 'DD/MM/YYYY', s: { numFmt: 'DD/MM/YYYY', font: { sz: 11 } } },
+        { v: e.ref, s: { font: { sz: 11 } } },
+        { v: e.amount, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { sz: 11 }, alignment: { horizontal: 'right' } } },
       ]);
     }
     if (d.outstandingEntries.length > 1) {
       const subIdx = rows.length;
       rows.push([
         null, null,
-        { v: d.total, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { bold: true, sz: 10 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
+        { v: d.total, t: 'n', z: '#,##0.00', s: { numFmt: '#,##0.00', font: { bold: true, sz: 11 }, alignment: { horizontal: 'right' }, border: { top: { style: 'thin', color: { rgb: '000000' } } } } },
       ]);
       sumRanges.push({ subIdx, firstEntry, lastEntry: subIdx - 1 });
     }
